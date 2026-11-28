@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HTML_FILE = ROOT / "index.html"
 MD_FILE = ROOT / "index.md"
 
-TEXT_TAGS = {"h1", "h2", "h3", "h4", "p", "li", "dt", "dd", "figcaption", "blockquote"}
+TEXT_TAGS = {"h1", "h2", "h3", "h4", "p", "li", "dt", "dd", "th", "td", "caption", "figcaption", "blockquote"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 IGNORED_TAGS = {"script", "style", "noscript", "template", "head", "nav", "button", "svg"}
 

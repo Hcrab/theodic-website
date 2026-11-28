@@ -6,14 +6,16 @@ Key facts:
 
 - Works alongside Xero, ABSS, Odoo, ERPNext and Excel via API or CSV.
 - Drafts only: Theodic never sends payments or dispatches goods on its own, and every ERP write needs approval from someone other than the submitter.
+- Role and row-level permissions control who can submit, correct, approve and see each field. Nobody can approve their own submission.
+- Pricing (HKD): Stage 1 diagnosis HK$4,000 and validation benchmark HK$10,000; Stage 2 live pilot HK$25,000 and production ERP connector setup HK$15,000; Stage 3 managed service HK$4,000/month.
 - Workbench languages: English, Traditional Chinese and Simplified Chinese.
 - Based in Hong Kong SAR; founding team from HKUST.
 
 ## Website
 
-- [Full website content (Markdown)](index.md): every section of the homepage as plain Markdown, including how it works, governance, engagement stages and team.
+- [Full website content (Markdown)](index.md): every section of the homepage as plain Markdown, including how it works, governance, permissions, pricing and team.
 - [Homepage](index.html): the visual website.
 
 ## Contact
 
-- [Email](mailto:hello@theodic.com): book a free workflow diagnosis.
+- [Email](mailto:hello@theodic.com): book a workflow diagnosis.

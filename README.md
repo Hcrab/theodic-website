@@ -9,6 +9,7 @@ index.html            The website
 index.md              Plain-text (Markdown) copy of all website text, for AI assistants and search tools
 llms.txt              Short summary that points AI tools to index.md (llmstxt.org convention)
 robots.txt            Crawler rules (everything allowed)
+.nojekyll             Tells GitHub Pages to serve files as-is
 assets/css/styles.css All styles; colors, fonts and spacing are set at the top
 assets/js/main.js     Scroll reveals, number count-ups and the five-stage tabs
 assets/img/           Logo (dark and light versions), favicons, original logo file

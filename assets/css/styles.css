@@ -421,6 +421,27 @@ table { border-collapse: collapse; }
 .block small { font-size: 10.5px; color: var(--color-muted); }
 .block--on { border-color: var(--color-ink); box-shadow: 0 0 0 4px rgba(17, 17, 17, .08); }
 
+/* Permissions */
+.roles { overflow-x: auto; background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+.roles__table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 15px; }
+.roles__table caption { caption-side: bottom; padding: 16px 28px 20px; text-align: left; font-size: 13px; color: var(--color-muted); }
+.roles__table th,
+.roles__table td { padding: 16px 28px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.roles__table thead th {
+  background: var(--color-paper);
+  font: 500 12.5px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted);
+}
+.roles__table tbody th { width: 34%; font-weight: 500; }
+.roles__table td { color: var(--color-ink-soft); }
+.roles__table td::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px;
+  border-radius: 50%; vertical-align: 1px;
+}
+.roles__table td.is-yes::before { background: var(--color-ok); }
+.roles__table td.is-part::before { background: var(--color-warn-line); }
+.roles__table td.is-no { color: var(--color-stone); }
+.roles__table td.is-no::before { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.rules { margin-top: 56px; }
 /* Outcomes */
 .outcomes { padding: 112px 0; }
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
@@ -435,14 +456,33 @@ table { border-collapse: collapse; }
 .metric p { max-width: 26ch; font-size: 15px; color: var(--color-on-dark-muted); }
 .metric__note { display: block; margin-top: 4px; font-size: 12.5px; color: var(--color-on-dark-faint); }
 
-/* Working with us */
-.stages { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--color-line-strong); }
-.stage { position: relative; display: grid; align-content: start; gap: 10px; padding: 28px 28px 8px 0; }
-.stage::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--color-ink); }
-.stage__n { margin-top: 8px; font-size: 12px; color: var(--color-muted); }
-.stage h3 { font: 400 28px/1.1 var(--font-display); letter-spacing: -.025em; }
-.stage p { max-width: 30ch; color: var(--color-ink-soft); }
-
+/* Pricing */
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.plan {
+  display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 14px; padding: 32px;
+  background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
+  transition: transform .35s var(--ease-out), box-shadow .35s var(--ease-out);
+}
+.plan:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.plan__n { font-size: 12.5px; color: var(--color-muted); }
+.plan h3 { font: 400 28px/1.1 var(--font-display); letter-spacing: -.025em; }
+.plan__desc { color: var(--color-ink-soft); }
+.plan__items { align-self: start; margin-top: 8px; border-top: 1px solid var(--color-line); }
+.plan__items li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px;
+  padding: 14px 0; border-bottom: 1px solid var(--color-line); font-size: 15px;
+}
+.plan__items strong { flex: none; font: 500 24px/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: right; }
+.plan__items small { display: block; margin-top: 6px; font: 400 13px var(--font-body); letter-spacing: 0; }
+.plan__type { font-size: 13px; color: var(--color-muted); }
+.plan--featured { background: var(--color-night); border-color: var(--color-night); color: var(--color-on-dark); }
+.plan--featured .plan__n,
+.plan--featured .plan__type,
+.plan--featured .plan__items small { color: var(--color-on-dark-faint); }
+.plan--featured .plan__desc { color: var(--color-on-dark-muted); }
+.plan--featured .plan__items,
+.plan--featured .plan__items li { border-color: var(--color-line-dark); }
+.plans__note { margin-top: 24px; font-size: 14px; color: var(--color-muted); }
 /* Values */
 .values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
 .values > div { display: grid; align-content: start; gap: 10px; padding-top: 22px; border-top: 1px solid var(--color-line-strong); }
@@ -561,8 +601,7 @@ table { border-collapse: collapse; }
   .problem { grid-template-columns: 1fr; gap: 40px; }
   .panel { grid-template-columns: 1fr; gap: 28px; padding: 32px; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
-  .stages { grid-template-columns: repeat(2, 1fr); border-top: 0; }
-  .stage { margin-top: 20px; border-top: 1px solid var(--color-line-strong); }
+  .plans { grid-template-columns: 1fr; max-width: 640px; }
   .team { grid-template-columns: repeat(2, 1fr); }
   .footer__inner { grid-template-columns: 1fr; }
 }
@@ -609,7 +648,22 @@ table { border-collapse: collapse; }
   .tile__vis { margin: 18px; }
   .vis-chain { flex-wrap: wrap; }
   .metrics { gap: 14px; }
-  .stages, .values, .team { grid-template-columns: 1fr; }
+  .values, .team { grid-template-columns: 1fr; }
+  /* Stack the role table: one card-like row per action, roles side by side */
+  .roles__table { min-width: 0; }
+  .roles__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .roles__table tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; padding: 18px; border-bottom: 1px solid var(--color-line); }
+  .roles__table tbody th { grid-column: 1 / -1; width: auto; padding: 0; border: 0; }
+  .roles__table td { display: grid; align-content: start; gap: 6px; padding: 0; border: 0; font-size: 14px; }
+  .roles__table td::before {
+    content: attr(data-role); width: auto; height: auto; margin: 0; border-radius: 0; box-shadow: none; background: none;
+    font: 500 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted);
+  }
+  .roles__table td.is-yes::before, .roles__table td.is-part::before, .roles__table td.is-no::before { background: none; box-shadow: none; }
+  .roles__table td.is-yes { color: var(--color-ok); }
+  .roles__table td.is-part { color: var(--color-warn); }
+  .roles__table caption { padding: 14px 18px 18px; }
+  .plan { padding: 26px 24px; }
   .values { gap: 28px; }
   .cta { padding: 104px 0; }
 }

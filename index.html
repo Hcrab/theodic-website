@@ -54,7 +54,8 @@
       <nav class="nav__links" aria-label="Primary">
         <a href="#how">How it works</a>
         <a href="#governance">Governance</a>
-        <a href="#engage">Working with us</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#pricing">Pricing</a>
         <a href="#team">Team</a>
       </nav>
       <a class="btn btn--outline-light btn--sm" href="#contact">Book a diagnosis</a>
@@ -75,7 +76,7 @@
           </h1>
           <p class="hero__lead">Theodic turns the purchase orders, WhatsApp messages and emails your team already handles into audited ERP drafts. A person approves each one before anything is written, and your existing systems stay exactly as they are.</p>
           <div class="hero__actions">
-            <a class="btn btn--light" href="#contact">Book a free diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn--light" href="#contact">Book a diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
             <a class="btn btn--glass" href="#how">See how it works</a>
           </div>
           <ul class="hero__trust">
@@ -334,8 +335,39 @@
       </div>
     </section>
 
-    <!-- ============ OUTCOMES ============ -->
-    <section class="section section--dark outcomes" aria-label="Outcomes">
+    <!-- ============ PERMISSIONS ============ -->
+    <section class="section section--beige" id="permissions" aria-labelledby="perm-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">Permissions</p>
+          <h2 class="h2" id="perm-title">Everyone sees and does <em>only</em> what their role allows.</h2>
+          <p class="section__lead">You decide who can submit, correct and approve each kind of record. Role and row-level permissions control who can see and change each field.</p>
+        </header>
+        <div class="roles" data-reveal>
+          <table class="roles__table">
+            <caption>Example setup. Roles and limits are configured for each company.</caption>
+            <thead>
+              <tr><th scope="col">What each role can do</th><th scope="col">Clerk</th><th scope="col">Manager</th><th scope="col">Admin</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Submit orders and messages for checking</th><td data-role="Clerk" class="is-yes">Yes</td><td data-role="Manager" class="is-yes">Yes</td><td data-role="Admin" class="is-no">No</td></tr>
+              <tr><th scope="row">Correct fields flagged for review</th><td data-role="Clerk" class="is-part">Own cases</td><td data-role="Manager" class="is-yes">Yes</td><td data-role="Admin" class="is-no">No</td></tr>
+              <tr><th scope="row">Approve a draft for the ERP</th><td data-role="Clerk" class="is-no">No</td><td data-role="Manager" class="is-part">Yes, except own submissions</td><td data-role="Admin" class="is-no">No</td></tr>
+              <tr><th scope="row">See prices and customer terms</th><td data-role="Clerk" class="is-part">Assigned customers</td><td data-role="Manager" class="is-yes">Yes</td><td data-role="Admin" class="is-yes">Yes</td></tr>
+              <tr><th scope="row">Set roles and approval rules</th><td data-role="Clerk" class="is-no">No</td><td data-role="Manager" class="is-no">No</td><td data-role="Admin" class="is-yes">Yes</td></tr>
+              <tr><th scope="row">Read the audit log</th><td data-role="Clerk" class="is-part">Own cases</td><td data-role="Manager" class="is-yes">Yes</td><td data-role="Admin" class="is-yes">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="values rules" data-stagger>
+          <div data-reveal><h3>No self-approval</h3><p>The person who submits a case can never be the one who approves it.</p></div>
+          <div data-reveal><h3>Field and row-level control</h3><p>Limit who can see or change prices, credit terms and individual customer records.</p></div>
+          <div data-reveal><h3>Every sign-off is recorded</h3><p>Each approval is kept in the tamper-evident log with who approved it and when.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OUTCOMES ============ -->    <section class="section section--dark outcomes" aria-label="Outcomes">
       <div class="wrap">
         <div class="metrics" data-stagger>
           <div class="metric" data-reveal><span class="metric__value">8 → <span data-count="3" data-from="8">3</span><small>min</small></span><p>Average handling time per case <span class="metric__note">Modeled, at a 12.5% exception rate</span></p></div>
@@ -346,24 +378,50 @@
       </div>
     </section>
 
-    <!-- ============ WORKING WITH US ============ -->
-    <section class="section" id="engage" aria-labelledby="engage-title">
+    <!-- ============ PRICING ============ -->
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
-          <p class="label">Working with us</p>
-          <h2 class="h2" id="engage-title">Prove it on your own past orders <em>before</em> you commit.</h2>
+          <p class="label">Pricing</p>
+          <h2 class="h2" id="pricing-title">Prove it on your own past orders <em>before</em> you commit.</h2>
+          <p class="section__lead">Three stages, each a separate decision. You only move to the next one when the results on your own orders justify it.</p>
         </header>
-        <ol class="stages" data-stagger>
-          <li class="stage" data-reveal><span class="stage__n mono">Stage 1</span><h3>Diagnosis</h3><p>We sit with your team, map how orders arrive today and find where time is lost.</p></li>
-          <li class="stage" data-reveal><span class="stage__n mono">Stage 2</span><h3>Validation</h3><p>We run Theodic on a set of your historical orders and show you the results side by side.</p></li>
-          <li class="stage" data-reveal><span class="stage__n mono">Stage 3</span><h3>Pilot</h3><p>A bounded live pilot in draft-only mode, with your staff approving every record.</p></li>
-          <li class="stage" data-reveal><span class="stage__n mono">Stage 4</span><h3>Production</h3><p>We connect your ERP for daily use and keep running, monitoring and supporting it.</p></li>
+        <ol class="plans" data-stagger>
+          <li class="plan" data-reveal>
+            <p class="plan__n mono">Stage 1</p>
+            <h3>Diagnosis and validation</h3>
+            <p class="plan__desc">We map how orders reach your team today, then run Theodic on your historical orders and show you the results side by side.</p>
+            <ul class="plan__items">
+              <li><span>Workflow diagnosis</span> <strong>HK$4,000</strong></li>
+              <li><span>Validation benchmark on your own historical orders</span> <strong>HK$10,000</strong></li>
+            </ul>
+            <p class="plan__type">One-time</p>
+          </li>
+          <li class="plan" data-reveal>
+            <p class="plan__n mono">Stage 2</p>
+            <h3>Pilot and production setup</h3>
+            <p class="plan__desc">A bounded live pilot in draft-only mode, with your staff approving every record. Then we connect your ERP for daily use.</p>
+            <ul class="plan__items">
+              <li><span>Live bounded pilot</span> <strong>HK$25,000</strong></li>
+              <li><span>Production ERP connector setup</span> <strong>HK$15,000</strong></li>
+            </ul>
+            <p class="plan__type">One-time</p>
+          </li>
+          <li class="plan plan--featured" data-reveal>
+            <p class="plan__n mono">Stage 3</p>
+            <h3>Managed service</h3>
+            <p class="plan__desc">We run Theodic for you day to day and keep it monitored and up to date.</p>
+            <ul class="plan__items">
+              <li><span>Ongoing operations, ERP connectors and support</span> <strong>HK$4,000<small>/month</small></strong></li>
+            </ul>
+            <p class="plan__type">Monthly, ongoing</p>
+          </li>
         </ol>
+        <p class="plans__note" data-reveal>All prices in Hong Kong dollars. Stages 1 and 2 are paid once and total HK$54,000. Stage 3 is HK$4,000 a month.</p>
       </div>
     </section>
 
-    <!-- ============ VALUES ============ -->
-    <section class="section section--beige" aria-labelledby="values-title">
+    <!-- ============ VALUES ============ -->    <section class="section section--beige" aria-labelledby="values-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="label">What we stand for</p>
@@ -422,8 +480,8 @@
       <div class="wrap cta__inner" data-reveal>
         <svg class="cta__arch" viewBox="0 0 200 240" aria-hidden="true"><path d="M10 240 V100 A90 90 0 0 1 190 100 V240"/></svg>
         <h2 class="cta__title" id="cta-title">Test Theodic on your own <em>order workflow</em>.</h2>
-        <p class="cta__lead">Book a 15-minute workflow assessment and a guided walkthrough of the workbench with our team.</p>
-        <a class="btn btn--dark" href="mailto:hello@theodic.com?subject=Workflow%20diagnosis">Book a free diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <p class="cta__lead">Start with a workflow diagnosis. We map how orders reach your team today and show where Theodic would save time.</p>
+        <a class="btn btn--dark" href="mailto:hello@theodic.com?subject=Workflow%20diagnosis">Book a diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -438,7 +496,8 @@
       <nav class="footer__links" aria-label="Footer">
         <a href="#how">How it works</a>
         <a href="#governance">Governance</a>
-        <a href="#engage">Working with us</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#pricing">Pricing</a>
         <a href="#team">Team</a>
         <a href="mailto:hello@theodic.com">Contact</a>
       </nav>

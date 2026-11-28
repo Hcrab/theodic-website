@@ -8,7 +8,7 @@
 - Drafts only, with human sign-off
 - English, 繁體中文, 简体中文 workbench
 
-Contact: [hello@theodic.com](mailto:hello@theodic.com) · Book a free diagnosis
+Contact: [hello@theodic.com](mailto:hello@theodic.com) · Book a diagnosis
 
 ## Works with the tools you already use
 
@@ -65,6 +65,27 @@ Covers sales orders, shipment updates, invoices and contract checks.
 3. **Tamper-evident audit trail.** Every AI proposal and human sign-off is encrypted, signed and chained, in line with Hong Kong PCPD guidance on AI.
 4. **Safe against duplicates.** Exclusive job locks and post-write checks mean a dropped connection never creates a double order.
 
+## Permissions
+
+### Everyone sees and does only what their role allows.
+
+You decide who can submit, correct and approve each kind of record. Role and row-level permissions control who can see and change each field.
+
+| What each role can do | Clerk | Manager | Admin |
+| --- | --- | --- | --- |
+| Submit orders and messages for checking | Yes | Yes | No |
+| Correct fields flagged for review | Own cases | Yes | No |
+| Approve a draft for the ERP | No | Yes, except own submissions | No |
+| See prices and customer terms | Assigned customers | Yes | Yes |
+| Set roles and approval rules | No | No | Yes |
+| Read the audit log | Own cases | Yes | Yes |
+
+Example setup. Roles and limits are configured for each company.
+
+- **No self-approval.** The person who submits a case can never be the one who approves it.
+- **Field and row-level control.** Limit who can see or change prices, credit terms and individual customer records.
+- **Every sign-off is recorded.** Each approval is kept in the tamper-evident log with who approved it and when.
+
 ## Outcomes
 
 - **8 → 3 min:** Average handling time per case (Modeled, at a 12.5% exception rate)
@@ -72,17 +93,24 @@ Covers sales orders, shipment updates, invoices and contract checks.
 - **100%:** Of ERP drafts approved by a person before writing
 - **3:** Workbench languages: English, Traditional and Simplified Chinese
 
-## Working with us
+## Pricing
 
 ### Prove it on your own past orders before you commit.
 
-1. **Stage 1 · Diagnosis.** We sit with your team, map how orders arrive today and find where time is lost.
-2. **Stage 2 · Validation.** We run Theodic on a set of your historical orders and show you the results side by side.
-3. **Stage 3 · Pilot.** A bounded live pilot in draft-only mode, with your staff approving every record.
-4. **Stage 4 · Production.** We connect your ERP for daily use and keep running, monitoring and supporting it.
+Three stages, each a separate decision. You only move to the next one when the results on your own orders justify it.
+
+1. **Stage 1 · Diagnosis and validation** (one-time). We map how orders reach your team today, then run Theodic on your historical orders and show you the results side by side.
+   - Workflow diagnosis: HK$4,000
+   - Validation benchmark on your own historical orders: HK$10,000
+2. **Stage 2 · Pilot and production setup** (one-time). A bounded live pilot in draft-only mode, with your staff approving every record. Then we connect your ERP for daily use.
+   - Live bounded pilot: HK$25,000
+   - Production ERP connector setup: HK$15,000
+3. **Stage 3 · Managed service** (monthly, ongoing). We run Theodic for you day to day and keep it monitored and up to date.
+   - Ongoing operations, ERP connectors and support: HK$4,000/month
+
+All prices in Hong Kong dollars. Stages 1 and 2 are paid once and total HK$54,000. Stage 3 is HK$4,000 a month.
 
 ## What we stand for
-
 ### Practical AI that keeps people in charge.
 
 - **Better work for clerks.** Less retyping, more time for customers and the exceptions that need judgment. Final approval always stays with your staff.
@@ -102,9 +130,9 @@ Covers sales orders, shipment updates, invoices and contract checks.
 
 ### Test Theodic on your own order workflow.
 
-Book a 15-minute workflow assessment and a guided walkthrough of the workbench with our team.
+Start with a workflow diagnosis. We map how orders reach your team today and show where Theodic would save time.
 
-Email [hello@theodic.com](mailto:hello@theodic.com) to book a free diagnosis.
+Email [hello@theodic.com](mailto:hello@theodic.com) to book a diagnosis.
 
 ---
 
