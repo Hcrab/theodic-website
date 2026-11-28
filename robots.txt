@@ -1,0 +1,4 @@
+# Theodic: all crawlers welcome.
+# A plain-text summary for AI assistants is at /llms.txt and the full page text at /index.md.
+User-agent: *
+Allow: /

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theodic · Governed AI for Hong Kong SME operations</title>
+  <meta name="description" content="Theodic turns purchase orders, WhatsApp messages and emails into audited, human-approved ERP drafts for Hong Kong SMEs, without migrating your core systems.">
+  <meta name="theme-color" content="#111111">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Theodic">
+  <meta property="og:title" content="Theodic · Governed AI for Hong Kong SME operations">
+  <meta property="og:description" content="Read every order. Check every field. Approve every draft. Audited, human-approved ERP drafts without migrating your core systems.">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <!-- Plain-text versions of this page for AI assistants and search tools -->
+  <link rel="alternate" type="text/markdown" href="index.md" title="Theodic website content (Markdown)">
+  <link rel="help" type="text/plain" href="llms.txt" title="llms.txt">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Theodic",
+    "slogan": "Connecting intelligence with the way industries work.",
+    "description": "Theodic turns purchase orders, WhatsApp messages and emails into audited, human-approved ERP drafts for Hong Kong SMEs, without migrating core systems.",
+    "email": "hello@theodic.com",
+    "areaServed": "Hong Kong SAR",
+    "address": { "@type": "PostalAddress", "addressRegion": "Hong Kong SAR" },
+    "founder": [
+      { "@type": "Person", "name": "Lau Hoi Yiu", "jobTitle": "Founder & CEO" },
+      { "@type": "Person", "name": "Zheng Botao", "jobTitle": "Co-Founder, R&D" },
+      { "@type": "Person", "name": "Chen Haofeng Michael", "jobTitle": "Co-Founder, R&D" }
+    ]
+  }
+  </script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav" data-nav>
+    <div class="wrap nav__inner">
+      <a class="nav__brand" href="#top" aria-label="Theodic home">
+        <img class="logo" src="assets/img/logo-light.png" alt="Theodic" width="712" height="107">
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#governance">Governance</a>
+        <a href="#engage">Working with us</a>
+        <a href="#team">Team</a>
+      </nav>
+      <a class="btn btn--outline-light btn--sm" href="#contact">Book a diagnosis</a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <p class="eyebrow eyebrow--pill"><span class="eyebrow__dot" aria-hidden="true"></span>For Hong Kong SMEs</p>
+          <h1 class="hero__title" id="hero-title">
+            <span class="line"><span>Read every order.</span></span>
+            <span class="line"><span>Check every field.</span></span>
+            <span class="line line--muted"><span>Approve every draft.</span></span>
+          </h1>
+          <p class="hero__lead">Theodic turns the purchase orders, WhatsApp messages and emails your team already handles into audited ERP drafts. A person approves each one before anything is written, and your existing systems stay exactly as they are.</p>
+          <div class="hero__actions">
+            <a class="btn btn--light" href="#contact">Book a free diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn--glass" href="#how">See how it works</a>
+          </div>
+          <ul class="hero__trust">
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Runs alongside your existing ERP</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Drafts only, with human sign-off</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>English, 繁體中文, 简体中文 workbench</li>
+          </ul>
+        </div>
+
+        <!-- Product illustration; its text is decorative and is not mirrored in index.md -->
+        <div class="hero__stage" data-md="skip" role="img" aria-label="Example: purchase order PO-1043 is checked, a quantity conflict is sent for review, and the approved ERP draft is verified.">
+          <div class="hero__arch" aria-hidden="true"></div>
+
+          <div class="doc doc--po">
+            <div class="doc__top"><span class="mono doc__file">PO-1043.pdf</span><span class="chip mono">sha256 49f0…2549</span></div>
+            <div class="po__head">
+              <p class="po__vendor">Harbour Supply</p>
+              <p class="po__title">Purchase Order</p>
+            </div>
+            <dl class="po__meta mono">
+              <div><dt>PO</dt><dd>PO-1043</dd></div>
+              <div><dt>Buyer</dt><dd>HBR-47</dd></div>
+              <div><dt>Delivery</dt><dd>2026-11-25</dd></div>
+              <div><dt>Currency</dt><dd>HKD</dd></div>
+            </dl>
+            <table class="po__table mono">
+              <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>TEA-24</td><td><span class="po__flag">2</span></td><td>CASE</td><td>480.00</td></tr>
+                <tr><td>SODA-12</td><td>3</td><td>CASE</td><td>324.00</td></tr>
+              </tbody>
+            </table>
+            <p class="po__total mono">Total 804.00</p>
+          </div>
+
+          <div class="doc doc--evidence">
+            <div class="doc__top"><span class="doc__label">Field evidence</span><span class="chip chip--amber">Human review</span></div>
+            <table class="evidence">
+              <thead><tr><th>Field</th><th>Local OCR</th><th>Vision check</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>Purchase order</td><td class="mono">PO-1043</td><td class="mono">PO-1043</td><td class="is-ok">Agrees</td></tr>
+                <tr class="evidence__review"><td>Line 1 · Quantity</td><td class="mono">2</td><td class="mono">8</td><td class="is-warn">Review</td></tr>
+                <tr><td>Line 1 · Unit</td><td class="mono">CASE</td><td class="mono">CASE</td><td class="is-ok">Agrees</td></tr>
+                <tr><td>Order total</td><td class="mono">804.00</td><td class="mono">804.00</td><td class="is-ok">Agrees</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="doc doc--draft">
+            <div class="doc__top"><span class="doc__label">ERP draft</span><span class="chip chip--green">Verified</span></div>
+            <div class="draft__row"><span>Approved by</span><strong>Manager · Z. Chen</strong></div>
+            <div class="draft__row"><span>Payload digest</span><strong class="mono">locked · 0869be…161c</strong></div>
+            <div class="draft__row"><span>ERP receipt</span><strong class="is-ok">Matched, 1 record</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TOOLS STRIP ============ -->
+    <section class="strip" aria-label="Works with">
+      <div class="wrap strip__inner">
+        <p class="strip__label">Works with the tools you already use</p>
+        <div class="marquee">
+          <ul class="marquee__list">
+            <li>Xero</li><li>ABSS</li><li>Odoo</li><li>ERPNext</li><li>Excel</li><li>WhatsApp</li><li>Email</li><li>PDF &amp; photos</li>
+          </ul>
+          <ul class="marquee__list" aria-hidden="true">
+            <li>Xero</li><li>ABSS</li><li>Odoo</li><li>ERPNext</li><li>Excel</li><li>WhatsApp</li><li>Email</li><li>PDF &amp; photos</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROBLEM ============ -->
+    <section class="section" id="problem" aria-labelledby="problem-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">The operational gap</p>
+          <h2 class="h2" id="problem-title">Every order is still checked by hand, and plain AI is <em>too risky</em> for your books.</h2>
+        </header>
+        <div class="problem">
+          <div class="desk" data-reveal>
+            <p class="desk__cap">A typical case today</p>
+            <div class="desk__inbox" data-md="skip" data-stagger>
+              <div class="msg msg--wa" data-reveal><span class="msg__src">WhatsApp</span><p>Hi, pls change TEA-24 to 8 cases not 2. Same delivery thx</p></div>
+              <div class="msg msg--mail" data-reveal><span class="msg__src">Email</span><p><strong>PO-1043 attached</strong> · Harbour Supply buying desk</p></div>
+              <div class="msg msg--pdf" data-reveal><span class="msg__src">PDF</span><p>PO-1043.pdf · 1 page · scanned</p></div>
+            </div>
+            <div class="desk__steps">
+              <span>Read</span><i aria-hidden="true"></i><span>Check SKU &amp; price list</span><i aria-hidden="true"></i><span>Re-key into ERP</span>
+            </div>
+            <div class="desk__stat"><span class="desk__num">≈ <span data-count="8">8</span> min</span><span>per case, done by hand today</span></div>
+          </div>
+          <ol class="fails" data-stagger>
+            <li data-reveal><span class="fails__n mono">01</span><div><h3>Pack-unit mismatches</h3><p>Cases, boxes and units get mixed up between the buyer's document and your catalogue.</p></div></li>
+            <li data-reveal><span class="fails__n mono">02</span><div><h3>Orders that change mid-thread</h3><p>A quantity gets revised in a chat message after the PDF has already been sent.</p></div></li>
+            <li data-reveal><span class="fails__n mono">03</span><div><h3>Silent AI mistakes</h3><p>A general-purpose AI model can invent a number without telling you, and the error reaches your ledger.</p></div></li>
+            <li data-reveal><span class="fails__n mono">04</span><div><h3>Duplicate entries</h3><p>A dropped connection and a retry can write the same order into your ERP twice.</p></div></li>
+          </ol>
+        </div>
+        <p class="bridge" data-reveal>Theodic handles the clean, routine orders and stops every exception for a person to decide.</p>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="section section--beige" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">How it works</p>
+          <h2 class="h2" id="how-title">Five checked stages, from incoming document to <em>verified</em> ERP draft.</h2>
+          <p class="section__lead">Clean orders clear local text recognition and arithmetic checks without calling a vision model. Only disputed or uncertain fields get a second look and a human decision.</p>
+        </header>
+
+        <div class="pipeline" data-pipeline data-reveal>
+          <div class="pipeline__steps" role="tablist" aria-label="Five stages">
+            <button type="button" role="tab" class="step" id="tab-1" aria-controls="panel-1"><span class="step__node"></span><span class="step__n mono">01</span><span class="step__name">Intake Lock</span><span class="step__timer" aria-hidden="true"></span></button>
+            <button type="button" role="tab" class="step" id="tab-2" aria-controls="panel-2"><span class="step__node"></span><span class="step__n mono">02</span><span class="step__name">Confidence Route</span><span class="step__timer" aria-hidden="true"></span></button>
+            <button type="button" role="tab" class="step" id="tab-3" aria-controls="panel-3"><span class="step__node"></span><span class="step__n mono">03</span><span class="step__name">Policy Queue</span><span class="step__timer" aria-hidden="true"></span></button>
+            <button type="button" role="tab" class="step" id="tab-4" aria-controls="panel-4"><span class="step__node"></span><span class="step__n mono">04</span><span class="step__name">Digest Lock</span><span class="step__timer" aria-hidden="true"></span></button>
+            <button type="button" role="tab" class="step" id="tab-5" aria-controls="panel-5"><span class="step__node"></span><span class="step__n mono">05</span><span class="step__name">ERP Read-Back</span><span class="step__timer" aria-hidden="true"></span></button>
+          </div>
+
+          <div class="pipeline__panels">
+            <div class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+              <div class="panel__copy">
+                <h3>Every file is recorded before anything is read.</h3>
+                <p>Theodic stores a fingerprint of each incoming PDF, photo or message, plus the exact position of every value on the page. Any figure can be traced back to its source.</p>
+              </div>
+              <div class="ui" data-md="skip" aria-hidden="true">
+                <div class="ui__head"><span>Intake</span><span class="chip">3 sources</span></div>
+                <ul class="ui__list mono">
+                  <li><span>PO-1043.pdf</span><span class="muted">sha256 49f0…2549</span></li>
+                  <li><span>WhatsApp · 10:42</span><span class="muted">sha256 a1c3…77e0</span></li>
+                  <li><span>Email · PO attached</span><span class="muted">sha256 5b02…c4d9</span></li>
+                </ul>
+                <div class="ui__foot mono">Line 1 · Quantity → page 1 · x 412, y 318</div>
+              </div>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2">
+              <div class="panel__copy">
+                <h3>Local checks first. A second look only when values disagree.</h3>
+                <p>Text recognition and row arithmetic run locally. If a field is uncertain or does not add up, only a small crop of that area is sent for a visual check, with at most four checks per document.</p>
+              </div>
+              <div class="ui" data-md="skip" aria-hidden="true">
+                <div class="ui__head"><span>Confidence route</span><span class="chip">PO-1043</span></div>
+                <div class="meter"><span style="--fill: 92%"></span></div>
+                <div class="meter__legend"><span><i class="swatch swatch--ink"></i>11 fields cleared locally</span><span><i class="swatch swatch--amber"></i>1 field sent for review</span></div>
+                <div class="ui__foot mono">Vision checks used: 1 of 4</div>
+              </div>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3">
+              <div class="panel__copy">
+                <h3>The right person reviews, and nobody approves their own work.</h3>
+                <p>Role and row-level permissions decide who can see and change each field. The person who submitted a case can never be the one who approves it.</p>
+              </div>
+              <div class="ui" data-md="skip" aria-hidden="true">
+                <div class="ui__head"><span>Approval queue</span><span class="chip chip--amber">Awaiting</span></div>
+                <div class="ui__person"><span class="avatar">ML</span><div><strong>Mingzhe Lin</strong><span>Operator · submitted</span></div></div>
+                <div class="ui__blocked mono">✕ Self-approval blocked</div>
+                <div class="ui__person"><span class="avatar avatar--ink">ZC</span><div><strong>Zhiyuan Chen</strong><span>Manager · reviewer</span></div></div>
+              </div>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4">
+              <div class="panel__copy">
+                <h3>Approval is tied to the exact numbers that were approved.</h3>
+                <p>The manager's sign-off is bound to a locked fingerprint of the draft. If a quantity or price changes afterwards, the approval no longer matches and the draft stops.</p>
+              </div>
+              <div class="ui ui--code" data-md="skip" aria-hidden="true">
+                <div class="ui__head"><span>Approved payload</span><span class="chip chip--green">Locked</span></div>
+<pre class="mono">{
+  "po": "PO-1043",
+  "buyer": "HBR-47",
+  "lines": [{ "sku": "TEA-24", "qty": 8, "uom": "CASE" }],
+  "total": 804.00
+}
+<span class="muted">digest  0869be…161c</span></pre>
+              </div>
+            </div>
+
+            <div class="panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5">
+              <div class="panel__copy">
+                <h3>Written once, then read back to confirm.</h3>
+                <p>Theodic writes the approved draft into your ERP, then reads the receipt back to confirm there is exactly one matching record. If anything looks wrong, it stops and flags it.</p>
+              </div>
+              <div class="ui" data-md="skip" aria-hidden="true">
+                <div class="ui__head"><span>Audit timeline</span><span class="chip chip--green">Verified</span></div>
+                <ol class="timeline">
+                  <li><span>Proposal submitted</span><span class="mono muted">05:13:51</span></li>
+                  <li><span>Approved by manager</span><span class="mono muted">05:13:51</span></li>
+                  <li><span>Writing to ERP</span><span class="mono muted">05:13:52</span></li>
+                  <li class="timeline__ok"><span>Receipt verified &amp; posted</span><span class="mono muted">05:13:52</span></li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="scope" data-reveal>Covers sales orders, shipment updates, invoices and contract checks.</p>
+      </div>
+    </section>
+
+    <!-- ============ SAFETY BOUNDARY ============ -->
+    <section class="band" aria-labelledby="band-title">
+      <div class="wrap band__inner">
+        <p class="label label--on-dark">The safety boundary</p>
+        <h2 class="band__title" id="band-title" data-reveal>
+          <span class="line"><span>Drafts only. Never payments.</span></span>
+          <span class="line line--muted"><span>A person signs off on every record.</span></span>
+        </h2>
+        <div class="band__cols" data-stagger>
+          <div data-reveal><span class="mono">01</span><p>Theodic never sends payments or dispatches goods on its own.</p></div>
+          <div data-reveal><span class="mono">02</span><p>Nothing reaches your ERP without an approval from someone other than the submitter.</p></div>
+          <div data-reveal><span class="mono">03</span><p>Every write is read back and kept in a signed, tamper-evident log.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GOVERNANCE ============ -->
+    <section class="section" id="governance" aria-labelledby="gov-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">Governance</p>
+          <h2 class="h2" id="gov-title">Built for teams that need <em>strict control</em> of their books.</h2>
+        </header>
+        <div class="bento" data-stagger>
+          <article class="tile" data-reveal>
+            <div class="tile__copy"><span class="tile__n mono">01</span><h3>No system migration</h3><p>Connects by API or CSV alongside Xero, ABSS, Odoo and Excel. Your accounting setup stays as it is.</p></div>
+            <div class="tile__vis vis-connect" aria-hidden="true">
+              <span class="pill">Xero</span><span class="pill">ABSS</span><span class="pill pill--core">Theodic</span><span class="pill">Odoo</span><span class="pill">Excel</span>
+            </div>
+          </article>
+          <article class="tile" data-reveal>
+            <div class="tile__copy"><span class="tile__n mono">02</span><h3>Instruction and format firewall</h3><p>Ignores instructions hidden inside documents, accepts only strictly defined fields, and keeps each company's data separate.</p></div>
+            <div class="tile__vis vis-rows" aria-hidden="true">
+              <div class="vis-row vis-row--bad mono"><span>“ignore previous rules…”</span><b>Blocked</b></div>
+              <div class="vis-row mono"><span>qty: 8 · uom: CASE</span><b class="is-ok">Valid</b></div>
+              <div class="vis-row vis-row--bad mono"><span>uom: “carton-ish”</span><b>Rejected</b></div>
+            </div>
+          </article>
+          <article class="tile" data-reveal>
+            <div class="tile__copy"><span class="tile__n mono">03</span><h3>Tamper-evident audit trail</h3><p>Every AI proposal and human sign-off is encrypted, signed and chained, in line with Hong Kong PCPD guidance on AI.</p></div>
+            <div class="tile__vis vis-chain" aria-hidden="true">
+              <span class="block mono">#1041<small>e3a…9f</small></span><i></i><span class="block mono">#1042<small>7bc…02</small></span><i></i><span class="block block--on mono">#1043<small>086…1c</small></span>
+            </div>
+          </article>
+          <article class="tile" data-reveal>
+            <div class="tile__copy"><span class="tile__n mono">04</span><h3>Safe against duplicates</h3><p>Exclusive job locks and post-write checks mean a dropped connection never creates a double order.</p></div>
+            <div class="tile__vis vis-rows" aria-hidden="true">
+              <div class="vis-row mono"><span>Write PO-1043</span><b class="is-ok">1 record</b></div>
+              <div class="vis-row vis-row--muted mono"><span>Retry after timeout</span><b>Skipped · already written</b></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OUTCOMES ============ -->
+    <section class="section section--dark outcomes" aria-label="Outcomes">
+      <div class="wrap">
+        <div class="metrics" data-stagger>
+          <div class="metric" data-reveal><span class="metric__value">8 → <span data-count="3" data-from="8">3</span><small>min</small></span><p>Average handling time per case <span class="metric__note">Modeled, at a 12.5% exception rate</span></p></div>
+          <div class="metric" data-reveal><span class="metric__value">0</span><p>Vision-model calls on clean, routine orders</p></div>
+          <div class="metric" data-reveal><span class="metric__value"><span data-count="100">100</span><small>%</small></span><p>Of ERP drafts approved by a person before writing</p></div>
+          <div class="metric" data-reveal><span class="metric__value"><span data-count="3">3</span></span><p>Workbench languages: English, Traditional and Simplified Chinese</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WORKING WITH US ============ -->
+    <section class="section" id="engage" aria-labelledby="engage-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">Working with us</p>
+          <h2 class="h2" id="engage-title">Prove it on your own past orders <em>before</em> you commit.</h2>
+        </header>
+        <ol class="stages" data-stagger>
+          <li class="stage" data-reveal><span class="stage__n mono">Stage 1</span><h3>Diagnosis</h3><p>We sit with your team, map how orders arrive today and find where time is lost.</p></li>
+          <li class="stage" data-reveal><span class="stage__n mono">Stage 2</span><h3>Validation</h3><p>We run Theodic on a set of your historical orders and show you the results side by side.</p></li>
+          <li class="stage" data-reveal><span class="stage__n mono">Stage 3</span><h3>Pilot</h3><p>A bounded live pilot in draft-only mode, with your staff approving every record.</p></li>
+          <li class="stage" data-reveal><span class="stage__n mono">Stage 4</span><h3>Production</h3><p>We connect your ERP for daily use and keep running, monitoring and supporting it.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ VALUES ============ -->
+    <section class="section section--beige" aria-labelledby="values-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">What we stand for</p>
+          <h2 class="h2" id="values-title">Practical AI that keeps people <em>in charge</em>.</h2>
+        </header>
+        <div class="values" data-stagger>
+          <div data-reveal><h3>Better work for clerks</h3><p>Less retyping, more time for customers and the exceptions that need judgment. Final approval always stays with your staff.</p></div>
+          <div data-reveal><h3>Open to every SME</h3><p>Free workflow clinics and operator guides, plus a free public tool to check AI audit logs.</p></div>
+          <div data-reveal><h3>Paperless and private</h3><p>Printed orders, faxes and filing cabinets become clean digital records, with client data kept protected.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TEAM ============ -->
+    <section class="section" id="team" aria-labelledby="team-title">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="label">Team</p>
+          <h2 class="h2" id="team-title">Built by a founding team from <em>HKUST</em>.</h2>
+        </header>
+        <div class="team" data-stagger>
+          <article class="member" data-reveal>
+            <span class="member__n mono">01</span>
+            <h3>Lau Hoi Yiu</h3>
+            <p class="member__role">Founder &amp; CEO</p>
+            <p class="member__focus">Strategy and commercialization</p>
+            <p class="member__bio">Previously at Goldman Sachs (Private Wealth Management) and PwC, working on trade-order, compliance and audit workflows.</p>
+          </article>
+          <article class="member" data-reveal>
+            <span class="member__n mono">02</span>
+            <h3>Zheng Botao</h3>
+            <p class="member__role">Co-Founder, R&amp;D</p>
+            <p class="member__focus">System architecture</p>
+            <p class="member__bio">Automated document extraction on 150+ IPO filings at SDIC Securities and built audit automation tools at BDO Consulting.</p>
+          </article>
+          <article class="member" data-reveal>
+            <span class="member__n mono">03</span>
+            <h3>Chen Haofeng Michael</h3>
+            <p class="member__role">Co-Founder, R&amp;D</p>
+            <p class="member__focus">Policy and verification</p>
+            <p class="member__bio">Researches accountability in automated decisions and how authority is shared between people and AI.</p>
+          </article>
+          <article class="member" data-reveal>
+            <span class="member__n mono">04</span>
+            <h3>Sun Yiping</h3>
+            <p class="member__role">Software Engineer</p>
+            <p class="member__focus">Workbench and UX</p>
+            <p class="member__bio">Built an open-source Minecraft mod with 130K+ downloads and delivered a paid pilot for a business client.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="cta" id="contact" aria-labelledby="cta-title">
+      <div class="wrap cta__inner" data-reveal>
+        <svg class="cta__arch" viewBox="0 0 200 240" aria-hidden="true"><path d="M10 240 V100 A90 90 0 0 1 190 100 V240"/></svg>
+        <h2 class="cta__title" id="cta-title">Test Theodic on your own <em>order workflow</em>.</h2>
+        <p class="cta__lead">Book a 15-minute workflow assessment and a guided walkthrough of the workbench with our team.</p>
+        <a class="btn btn--dark" href="mailto:hello@theodic.com?subject=Workflow%20diagnosis">Book a free diagnosis <span class="btn__arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <a class="nav__brand" href="#top" aria-label="Theodic home">
+        <img class="logo" src="assets/img/logo-light.png" alt="Theodic" width="712" height="107">
+      </a>
+      <p class="footer__tag">Connecting intelligence with the way industries work.</p>
+      <nav class="footer__links" aria-label="Footer">
+        <a href="#how">How it works</a>
+        <a href="#governance">Governance</a>
+        <a href="#engage">Working with us</a>
+        <a href="#team">Team</a>
+        <a href="mailto:hello@theodic.com">Contact</a>
+      </nav>
+      <p class="footer__legal">© 2026 Theodic · Hong Kong SAR</p>
+    </div>
+  </footer>
+</body>
+</html>

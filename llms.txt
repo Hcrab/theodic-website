@@ -1,0 +1,19 @@
+# Theodic
+
+> Theodic is a governed AI workbench for Hong Kong SMEs. It turns purchase orders, WhatsApp messages and emails into audited ERP drafts that a person approves before anything is written, without migrating the company's existing ERP or accounting systems.
+
+Key facts:
+
+- Works alongside Xero, ABSS, Odoo, ERPNext and Excel via API or CSV.
+- Drafts only: Theodic never sends payments or dispatches goods on its own, and every ERP write needs approval from someone other than the submitter.
+- Workbench languages: English, Traditional Chinese and Simplified Chinese.
+- Based in Hong Kong SAR; founding team from HKUST.
+
+## Website
+
+- [Full website content (Markdown)](index.md): every section of the homepage as plain Markdown, including how it works, governance, engagement stages and team.
+- [Homepage](index.html): the visual website.
+
+## Contact
+
+- [Email](mailto:hello@theodic.com): book a free workflow diagnosis.
