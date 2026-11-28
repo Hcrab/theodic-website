@@ -25,7 +25,7 @@ Text inside product illustrations (the purchase order, review table and small UI
 
 ## Changing the look
 
-All colors, fonts and spacing live in the "Design tokens" block at the top of `assets/css/styles.css`. The palette comes from the logo: ink `#111111` on paper `#FDF8F4`, with beige `#F3EADF` for alternating sections.
+All colors, fonts and spacing live in the "Design tokens" block at the top of `assets/css/styles.css`. The palette comes from the logo: ink `#111111` on paper `#FDF8F4`, with beige `#F3EADF` for alternating sections and night navy `#0E1A33` for dark sections.
 
 The CSS is grouped in page order and uses `block__element--modifier` class names (for example `hero__title`, `btn--light`), so each class belongs to one section.
 
