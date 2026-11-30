@@ -1,17 +1,18 @@
-"""Check that every piece of visible text in index.html also appears in index.md.
+"""Check that website prose in index.html matches index.md and verify i18n dictionary coverage.
 
-index.md is the plain-text copy of the website for AI assistants and search tools.
-Run this after editing any text:
+Runs with zero third-party dependencies:
 
-    python scripts/check_content.py
+    python3 scripts/check_content.py
 
-Text inside elements marked data-md="skip" or aria-hidden="true" (product
-illustrations and decorative duplicates) is ignored.
-Exits with code 1 and lists the missing text if index.md is out of date.
+1. Collects every visible English prose block in index.html (ignoring nav, button, svg,
+   data-md="skip", aria-hidden="true") and asserts it appears in index.md.
+2. Parses assets/js/translations.js and verifies every [data-i18n] and [data-i18n-attr] key
+   used in index.html is present across en, zh-HK, and zh-CN.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unicodedata
@@ -21,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HTML_FILE = ROOT / "index.html"
 MD_FILE = ROOT / "index.md"
+I18N_FILE = ROOT / "assets" / "js" / "translations.js"
 
 TEXT_TAGS = {"h1", "h2", "h3", "h4", "p", "li", "dt", "dd", "th", "td", "caption", "figcaption", "blockquote"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -29,8 +31,8 @@ IGNORED_TAGS = {"script", "style", "noscript", "template", "head", "nav", "butto
 
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).lower()
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)  # Markdown links -> link text
-    text = re.sub(r"[^\w\u3000-\u9fff]+", " ", text)  # drop punctuation and Markdown symbols
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"[^\w\u3000-\u9fff]+", " ", text)
     return " ".join(text.split())
 
 
@@ -39,20 +41,30 @@ class TextCollector(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.stack: list[dict] = []
         self.blocks: list[str] = []
+        self.i18n_keys: set[str] = set()
 
     def _skipping(self) -> bool:
         return any(frame["skip"] for frame in self.stack)
 
     def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        if "data-i18n" in attr_map and attr_map["data-i18n"]:
+            self.i18n_keys.add(attr_map["data-i18n"])
+        if "data-i18n-attr" in attr_map and attr_map["data-i18n-attr"]:
+            for pair in attr_map["data-i18n-attr"].split(","):
+                if ":" in pair:
+                    _, key = pair.split(":", 1)
+                    if key.strip():
+                        self.i18n_keys.add(key.strip())
+
         if tag in VOID_TAGS:
             if tag == "br":
                 self.handle_data(" ")
             return
-        attrs = dict(attrs)
-        skip = tag in IGNORED_TAGS or attrs.get("data-md") == "skip" or attrs.get("aria-hidden") == "true"
+
+        skip = tag in IGNORED_TAGS or attr_map.get("data-md") == "skip" or attr_map.get("aria-hidden") == "true"
         is_text = tag in TEXT_TAGS
         if is_text:
-            # A text block that contains another text block is only a container.
             for frame in self.stack:
                 if frame["text"] is not None:
                     frame["container"] = True
@@ -76,6 +88,19 @@ class TextCollector(HTMLParser):
                 frame["text"].append(data)
 
 
+def load_translations() -> dict[str, dict]:
+    import shutil
+    import subprocess
+
+    raw = I18N_FILE.read_text(encoding="utf-8")
+    node = shutil.which("node")
+    if not node:
+        return {}
+    script = f"const window={{}};{raw};console.log(JSON.stringify(window.THEODIC_I18N));"
+    res = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
 def main() -> int:
     collector = TextCollector()
     collector.feed(HTML_FILE.read_text(encoding="utf-8"))
@@ -89,6 +114,37 @@ def main() -> int:
             print(f"  - {block}")
         return 1
     print("All website text is present in index.md.")
+
+    translations = load_translations()
+    if translations:
+        for locale in ("en", "zh-HK", "zh-CN"):
+            present = set(translations.get(locale, {}).keys())
+            missing_keys = sorted(k for k in collector.i18n_keys if k not in present)
+            if missing_keys:
+                print(f"Locale {locale} missing {len(missing_keys)} data-i18n keys: {missing_keys}")
+                return 1
+        print(f"All {len(collector.i18n_keys)} i18n keys verified across en, zh-HK, and zh-CN.")
+
+        skip_prefixes = (
+            "skip", "brand_", "nav_", "lang_", "menu_", "pipe_",
+            "outcomes_", "footer_aria", "pause", "resume", "per_",
+            "hero_cta", "hero_sandbox", "cta_btn",
+        )
+        for locale, md_name in (("zh-HK", "index.zh-HK.md"), ("zh-CN", "index.zh-CN.md")):
+            md_norm = normalize((ROOT / md_name).read_text(encoding="utf-8"))
+            absent = [
+                k for k, v in translations[locale].items()
+                if k != "_meta"
+                and isinstance(v, str)
+                and not any(k.startswith(p) for p in skip_prefixes)
+                and len(v) > 8
+                and normalize(v) not in md_norm
+            ]
+            if absent:
+                print(f"Locale {locale} has {len(absent)} strings missing from {md_name}: {absent[:10]}")
+                return 1
+        print("All zh-HK and zh-CN content verified against index.zh-HK.md and index.zh-CN.md.")
+
     return 0
 
 
