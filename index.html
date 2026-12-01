@@ -6,7 +6,7 @@
   <meta name="text-scale" content="scale">
   <title>Theodic — Personal AI Super-Agent &amp; Governed Enterprise Harness</title>
   <meta name="description" content="Theodic pairs an editable long-term memory workspace and 8-channel personal super-agent with a deterministic ERP, Office, email, and Desktop CUA governance harness for Hong Kong SMEs.">
-  <meta name="theme-color" content="#111110">
+  <meta name="theme-color" content="#FAF8F5">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Theodic">
@@ -50,13 +50,14 @@
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+  <div class="read-progress" data-read-progress aria-hidden="true"></div>
   <div class="nav-sentinel" data-nav-sentinel aria-hidden="true"></div>
 
   <!-- ============ NAVIGATION ============ -->
   <header class="nav" data-nav>
     <div class="wrap nav__inner">
       <a class="nav__brand" href="#top" aria-label="Theodic home" data-i18n-attr="aria-label:brand_home_aria">
-        <img class="nav__logo" src="assets/img/theodic-logo-light.png" alt="Theodic" width="2157" height="345">
+        <img class="nav__logo" src="assets/img/theodic-logo-dark.png" alt="Theodic" width="2157" height="345">
       </a>
 
       <nav class="nav__links" aria-label="Primary" data-i18n-attr="aria-label:nav_aria">
@@ -74,7 +75,7 @@
           <button type="button" data-lang-btn="zh-HK" aria-pressed="false">繁</button>
           <button type="button" data-lang-btn="zh-CN" aria-pressed="false">简</button>
         </div>
-        <a class="btn btn--light btn--sm nav__cta-desktop" href="#contact" data-i18n="nav_cta">Book a diagnosis</a>
+        <a class="btn btn--dark btn--sm nav__cta-desktop" href="#contact" data-i18n="nav_cta">Book a diagnosis</a>
         <button type="button" class="nav__burger" popovertarget="mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open navigation menu" data-i18n-attr="aria-label:menu_open_aria">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke-linecap="round"/></svg>
           <span data-i18n="menu_btn">Menu</span>
@@ -86,7 +87,7 @@
   <!-- Native Popover Mobile/Tablet Navigation Drawer -->
   <nav id="mobile-nav" class="mobile-drawer" popover aria-label="Mobile navigation" data-i18n-attr="aria-label:mobile_nav_aria">
     <div class="mobile-drawer__head">
-      <img class="nav__logo" src="assets/img/theodic-logo-light.png" alt="Theodic" width="2157" height="345">
+      <img class="nav__logo" src="assets/img/theodic-logo-dark.png" alt="Theodic" width="2157" height="345">
       <button type="button" class="mobile-drawer__close" popovertarget="mobile-nav" popovertargetaction="hide" aria-label="Close menu" data-i18n-attr="aria-label:menu_close_aria">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
@@ -100,8 +101,8 @@
       <a href="#team" data-drawer-link data-i18n="nav_team">Team</a>
     </div>
     <div class="mobile-drawer__foot">
-      <a class="btn btn--light" href="#contact" data-drawer-link data-i18n="nav_cta">Book a diagnosis</a>
-      <a class="btn btn--ghost-dark" href="https://aios-demo.hk-demo.workers.dev" target="_blank" rel="noopener noreferrer" data-drawer-link data-i18n="hero_sandbox">Open live sandbox</a>
+      <a class="btn btn--dark" href="#contact" data-drawer-link data-i18n="nav_cta">Book a diagnosis</a>
+      <a class="btn btn--outline-dark" href="https://aios-demo.hk-demo.workers.dev" target="_blank" rel="noopener noreferrer" data-drawer-link data-i18n="hero_sandbox">Open live sandbox</a>
     </div>
   </nav>
 
@@ -111,7 +112,7 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="wrap hero__inner">
         <div class="hero__copy">
-          <p class="kicker kicker--on-dark" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
+          <p class="kicker" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
           <h1 class="hero__title" id="hero-title">
             <span class="line"><span data-i18n="hero_h1_1">Personal super-agent.</span></span>
             <span class="line"><span data-i18n="hero_h1_2">Governed ERP harness.</span></span>
@@ -119,9 +120,8 @@
           </h1>
           <p class="hero__lead" data-i18n="hero_lead">Theodic pairs a personal AI workspace, editable long-term memory, and 8 enterprise IM channels on top with a deterministic governance harness underneath. Routine extraction, Office parsing, and calculations clear locally; exceptions, external emails, and ERP writes wait for human sign-off.</p>
           <div class="hero__actions">
-            <a class="btn btn--light" href="#contact"><span data-i18n="hero_cta_primary">Book a workflow diagnosis</span> <svg class="btn__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-            <a class="btn btn--ghost-dark" href="https://aios-demo.hk-demo.workers.dev" target="_blank" rel="noopener noreferrer" data-i18n="hero_sandbox">Open live sandbox</a>
-            <a class="btn btn--ghost-dark" href="#platform" data-i18n="hero_cta_secondary">Explore architecture</a>
+            <a class="btn btn--dark" href="#contact"><span data-i18n="hero_cta_primary">Book a workflow diagnosis</span> <svg class="btn__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <a class="btn btn--outline-dark" href="https://aios-demo.hk-demo.workers.dev" target="_blank" rel="noopener noreferrer" data-i18n="hero_sandbox">Open live sandbox</a>
           </div>
           <ul class="hero__trust">
             <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span data-i18n="trust_1">Keep Xero, ABSS, Odoo and Excel as they are</span></li>
@@ -130,14 +130,19 @@
           </ul>
         </div>
 
-        <!-- Staggered 3-Card Porcelain Product Stage (zero overlap) -->
+        <!-- Editorial 3-Step Document Flow Stage -->
         <div class="hero__stage" data-md="skip" role="img" aria-label="Three-layer workflow view: multimodal intake with editable MEMORY.md, deterministic OCR and policy verification, and locked digest approval.">
-          <div class="hero__arch" aria-hidden="true"></div>
+          <svg class="hero__flow-lines" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+            <line class="flow-rail" x1="315" y1="60" x2="352" y2="60"/>
+            <line class="flow-pulse" x1="315" y1="60" x2="352" y2="60"/>
+            <line class="flow-rail" x1="648" y1="60" x2="685" y2="60"/>
+            <line class="flow-pulse flow-pulse--2" x1="648" y1="60" x2="685" y2="60"/>
+          </svg>
 
-          <article class="doc doc--source card-3d" data-tilt>
+          <article class="doc doc--source">
             <div class="doc__top">
-              <span class="doc__label">01 Intake &amp; Memory</span>
-              <span class="tag tag--cobalt">Zone 1.2 isolated</span>
+              <span class="doc__label">01 · Intake &amp; Memory</span>
+              <span class="tag">Isolated scope</span>
             </div>
             <div class="doc__items">
               <div class="doc__item">
@@ -146,41 +151,41 @@
               </div>
               <div class="doc__item">
                 <div class="doc__item-head"><span>PDF / Office / CSV</span><span class="mono">sha256 49f0</span></div>
-                <p><strong>PO-1043.pdf</strong> + <strong>Q4_rates.xlsx</strong> (5 MB sandbox)</p>
+                <p><strong>PO-1043.pdf</strong> + <strong>Q4_rates.xlsx</strong></p>
               </div>
               <div class="doc__item">
                 <div class="doc__item-head"><span>User MEMORY.md</span><span>Editable</span></div>
-                <p class="mono">Harbour Supply = HBR-47; default UOM: CASE</p>
+                <p class="mono">Harbour Supply = HBR-47 · UOM: CASE</p>
               </div>
             </div>
           </article>
 
-          <article class="doc doc--harness card-3d" data-tilt>
+          <article class="doc doc--harness">
             <div class="doc__top">
-              <span class="doc__label">02 Deterministic Harness</span>
+              <span class="doc__label">02 · Verification Harness</span>
               <span class="tag tag--warn">Human review</span>
             </div>
             <table class="evidence">
-              <thead><tr><th>Check</th><th>Local / Rule</th><th>Result</th><th>Gate</th></tr></thead>
+              <thead><tr><th>Check</th><th>Source</th><th>Result</th><th>Gate</th></tr></thead>
               <tbody>
-                <tr><td>SOUL.md policy</td><td class="mono">immutable</td><td class="mono">0 leaks</td><td class="is-ok">Sealed</td></tr>
-                <tr><td>11 clean fields</td><td class="mono">Tesseract</td><td class="mono">0 VLM calls</td><td class="is-ok">Cleared</td></tr>
-                <tr class="evidence__review"><td>Line 1 Quantity</td><td class="mono">PDF 2 / WA 8</td><td class="mono">Conflict</td><td class="is-warn">Review</td></tr>
-                <tr><td>Work boundary</td><td class="mono">99.25% acc</td><td class="mono">In-scope</td><td class="is-ok">Allowed</td></tr>
+                <tr><td>System policy</td><td class="mono">SOUL.md</td><td class="mono">Immutable</td><td class="is-ok">Sealed</td></tr>
+                <tr><td>11 clean fields</td><td class="mono">Local OCR</td><td class="mono">0 VLM calls</td><td class="is-ok">Cleared</td></tr>
+                <tr class="evidence__review"><td>Line 1 Qty</td><td class="mono">PDF 2 / WA 8</td><td class="mono">Conflict</td><td class="is-warn">Review</td></tr>
+                <tr><td>Work scope</td><td class="mono">Boundary</td><td class="mono">In-scope</td><td class="is-ok">Allowed</td></tr>
               </tbody>
             </table>
           </article>
 
-          <article class="doc doc--outbox card-3d" data-tilt>
+          <article class="doc doc--outbox">
             <div class="doc__top">
-              <span class="doc__label">03 Locked Outbox</span>
+              <span class="doc__label">03 · Approved Outbox</span>
               <span class="tag tag--ok">Verified</span>
             </div>
             <div class="doc__kv">
               <div class="doc__kv-row"><span>Reviewer</span><strong>Manager Z. Chen</strong></div>
               <div class="doc__kv-row"><span>Self-approval</span><strong class="is-ok">Blocked by policy</strong></div>
-              <div class="doc__kv-row"><span>Plan digest</span><strong class="mono">0869be...161c</strong></div>
-              <div class="doc__kv-row"><span>ERP / Email / Zoom</span><strong class="is-ok">Matched, 1 record</strong></div>
+              <div class="doc__kv-row"><span>Signed digest</span><strong class="mono">0869be...161c</strong></div>
+              <div class="doc__kv-row"><span>ERP / Email</span><strong class="is-ok">Matched, 1 draft</strong></div>
             </div>
           </article>
         </div>
@@ -199,9 +204,6 @@
             <li>Xero</li><li>ABSS</li><li>Odoo</li><li>ERPNext</li><li>Excel &amp; CSV</li><li>WhatsApp Business</li><li>WeCom</li><li>Feishu / Lark</li><li>DingTalk</li><li>Slack</li><li>Microsoft Teams</li><li>LINE</li><li>SMTP Email</li><li>DOCX / XLSX / PDF</li><li>Tauri 2 Desktop</li>
           </ul>
         </div>
-        <button type="button" class="strip__toggle" data-marquee-toggle>
-          <span data-i18n="pause_btn">Pause</span>
-        </button>
       </div>
     </section>
 
@@ -262,45 +264,24 @@
 
         <div class="pillars" data-stagger>
           <article class="pillar" data-reveal>
-            <div class="pillar__top">
-              <span class="pillar__n mono">01</span>
-              <span class="tag tag--cobalt" data-i18n="plat_1_tag">Workspace &amp; Memory</span>
-            </div>
+            <p class="pillar__eyebrow mono" data-i18n="plat_1_tag">Workspace &amp; Memory</p>
             <h3 data-i18n="plat_1_title">Personal Workbench &amp; Editable MEMORY.md</h3>
             <p data-i18n="plat_1_desc">Each seat gets a native messaging workspace, /memory editor, and file-first MEMORY.md isolated in Zone 1.2 (&lt;=1,200 tokens) with zero per-turn extraction calls, 1-click Undo snapshots, and permanent wipe support.</p>
-            <div class="pillar__specs">
-              <span class="tag">MEMORY.md</span>
-              <span class="tag">1-Click Undo</span>
-              <span class="tag">MCP Calendar / Zoom</span>
-            </div>
+            <p class="pillar__meta mono" data-md="skip">MEMORY.md · 1-Click Undo · MCP Calendar / Zoom</p>
           </article>
 
           <article class="pillar" data-reveal>
-            <div class="pillar__top">
-              <span class="pillar__n mono">02</span>
-              <span class="tag tag--cobalt" data-i18n="plat_2_tag">Channels &amp; Documents</span>
-            </div>
+            <p class="pillar__eyebrow mono" data-i18n="plat_2_tag">Channels &amp; Documents</p>
             <h3 data-i18n="plat_2_title">8-Channel Hub, Slash Tools &amp; Office Suite</h3>
             <p data-i18n="plat_2_desc">Verified webhooks connect WhatsApp Business, WeCom, Feishu/Lark, DingTalk, Slack, Teams, Telegram, and LINE. Built-in tools handle /calc, /csv, /find, /web, /knowledge, and sandboxed DOCX/XLSX/PPTX/PDF analysis plus trilingual /report exports.</p>
-            <div class="pillar__specs">
-              <span class="tag">8 IM Channels</span>
-              <span class="tag">Office + OCR</span>
-              <span class="tag">/report PDF</span>
-            </div>
+            <p class="pillar__meta mono" data-md="skip">8 IM Channels · Office &amp; OCR · /report PDF</p>
           </article>
 
           <article class="pillar" data-reveal>
-            <div class="pillar__top">
-              <span class="pillar__n mono">03</span>
-              <span class="tag tag--cobalt" data-i18n="plat_3_tag">Desktop &amp; Local CUA</span>
-            </div>
+            <p class="pillar__eyebrow mono" data-i18n="plat_3_tag">Desktop &amp; Local CUA</p>
             <h3 data-i18n="plat_3_title">Tauri 2 Desktop Shell &amp; Governed CUA</h3>
             <p data-i18n="plat_3_desc">Native macOS .dmg and Windows .msi harness holding zero local model keys (OS Keychain short-lived device token only), global CmdOrCtrl+Escape emergency kill switch, single-window allowlists, and GREEN / YELLOW / RED confirmations.</p>
-            <div class="pillar__specs">
-              <span class="tag">Tauri 2 Native</span>
-              <span class="tag">Zero Local Keys</span>
-              <span class="tag">Kill Hotkey</span>
-            </div>
+            <p class="pillar__meta mono" data-md="skip">Tauri 2 Native · Zero Local Keys · Kill Hotkey</p>
           </article>
         </div>
       </div>
@@ -316,13 +297,6 @@
         </header>
 
         <div class="pipeline" data-pipeline data-reveal>
-          <div class="pipeline__bar">
-            <span class="pipeline__bar-label" data-i18n="pipe_bar_label">Interactive execution trace (Arrow keys or click to inspect)</span>
-            <button type="button" class="pipeline__toggle" data-pipe-toggle>
-              <span data-i18n="pause_auto_btn">Pause cycle</span>
-            </button>
-          </div>
-
           <div class="pipeline__steps" role="tablist" aria-label="Five verification stages" data-i18n-attr="aria-label:pipe_tablist_aria">
             <button type="button" role="tab" class="step" id="tab-1" aria-controls="panel-1"><span class="step__node"></span><span class="step__n mono">01</span><span class="step__name" data-i18n="tab_1_name">Intake Lock</span><span class="step__bar" aria-hidden="true"></span></button>
             <button type="button" role="tab" class="step" id="tab-2" aria-controls="panel-2"><span class="step__node"></span><span class="step__n mono">02</span><span class="step__name" data-i18n="tab_2_name">FinOps Route</span><span class="step__bar" aria-hidden="true"></span></button>
@@ -354,13 +328,13 @@
                 <p data-i18n="panel_2_d">A &lt;2 ms EffortRouter handles zero-cost / commands and memory captures locally, checks the L1 response cache (49.75x speedup), clears routine OCR on CPU, and runs pure httpx multi-provider failover (deepseek-flash / deepseek-v4-pro) with byte-invariant KV prefixes.</p>
               </div>
               <div class="ui" data-md="skip" aria-hidden="true">
-                <div class="ui__head"><span>EffortRouter &amp; L1 Cache</span><span class="tag tag--cobalt">Zero litellm</span></div>
+                <div class="ui__head"><span>EffortRouter &amp; L1 Cache</span><span class="tag">Direct routing</span></div>
                 <div class="meter"><span style="--fill: 93%"></span></div>
                 <div class="meter__legend">
-                  <span><i class="swatch swatch--cobalt"></i>Local CPU / L1 / Flash base (93%)</span>
+                  <span><i class="swatch swatch--ink"></i>Local CPU / L1 / Flash base (93%)</span>
                   <span><i class="swatch swatch--amber"></i>Escalated crop or T3 (7%)</span>
                 </div>
-                <div class="ui__foot mono">Tool compaction: 85.31% token reduction · 80% budget auto-stepdown</div>
+                <div class="ui__foot mono">Tool compaction: 85.31% token cut · 80% soft-budget stepdown</div>
               </div>
             </div>
 

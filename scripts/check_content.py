@@ -97,7 +97,7 @@ def load_translations() -> dict[str, dict]:
     if not node:
         return {}
     script = f"const window={{}};{raw};console.log(JSON.stringify(window.THEODIC_I18N));"
-    res = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True)
+    res = subprocess.run([node], input=script, capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(res.stdout)
 
 

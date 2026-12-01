@@ -1,15 +1,14 @@
-/* Theodic V2 UI behavior: state-aware sticky nav, trilingual i18n, mobile drawer,
-   marquee & pipeline pause controls, 3D porcelain tilt, and scroll reveals. */
+/* Theodic UI behavior: reading progress, state-aware sticky nav & scrollspy,
+   trilingual i18n, mobile drawer, 5-stage pipeline auto-cycle, and scroll reveals. */
 (() => {
   const root = document.documentElement;
   root.classList.add('js');
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
   const hasObserver = 'IntersectionObserver' in window;
   const dict = window.THEODIC_I18N || {};
 
-  // 1. State-aware sticky header via IntersectionObserver sentinel (no scroll listener)
+  // 1. State-aware sticky header via IntersectionObserver sentinel
   const nav = document.querySelector('[data-nav]');
   const sentinel = document.querySelector('[data-nav-sentinel]');
   if (nav && sentinel && hasObserver) {
@@ -20,7 +19,48 @@
     }, { threshold: 0 }).observe(sentinel);
   }
 
-  // 2. Popover mobile/tablet drawer sync
+  // 2. Subtle top reading progress hairline
+  const progressBar = document.querySelector('[data-read-progress]');
+  if (progressBar && !motionQuery.matches) {
+    let ticking = false;
+    const updateProgress = () => {
+      ticking = false;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(updateProgress);
+    }, { passive: true });
+    updateProgress();
+  }
+
+  // 3. Nav scrollspy (highlights current section gently)
+  const navLinks = [...document.querySelectorAll('.nav__links a[href^="#"]')];
+  if (navLinks.length && hasObserver) {
+    const sections = navLinks
+      .map((a) => ({ link: a, target: document.querySelector(a.getAttribute('href')) }))
+      .filter((item) => item.target);
+
+    const setCurrent = (id) => {
+      navLinks.forEach((a) => {
+        a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`);
+      });
+    };
+
+    const spy = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]) setCurrent(visible[0].target.id);
+    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0 });
+
+    sections.forEach(({ target }) => spy.observe(target));
+  }
+
+  // 4. Popover mobile/tablet drawer sync
   const drawer = document.getElementById('mobile-nav');
   const burger = document.querySelector('.nav__burger');
   if (drawer && burger) {
@@ -37,14 +77,14 @@
     });
   }
 
-  // 3. Stagger index setup
+  // 5. Stagger index setup
   document.querySelectorAll('[data-stagger]').forEach((group) => {
     group.querySelectorAll(':scope > [data-reveal]').forEach((el, i) => {
       el.style.setProperty('--i', String(i));
     });
   });
 
-  // 4. Number count-up & reveal
+  // 6. Number count-up & reveal
   const countUp = (el) => {
     const to = Number(el.dataset.count);
     const from = Number(el.dataset.from ?? 0);
@@ -52,7 +92,7 @@
       el.textContent = Number.isNaN(to) ? el.textContent : String(to);
       return;
     }
-    const duration = 950;
+    const duration = 850;
     const start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
@@ -83,47 +123,18 @@
     revealTargets.forEach(reveal);
   }
 
-  // 5. Accessible integrations marquee pause/play
-  const strip = document.querySelector('[data-strip]');
-  const marqueeBtn = document.querySelector('[data-marquee-toggle]');
-  let marqueePaused = motionQuery.matches;
-  const syncMarqueeBtn = (langPack) => {
-    if (!strip || !marqueeBtn) return;
-    strip.classList.toggle('is-paused', marqueePaused);
-    const labelSpan = marqueeBtn.querySelector('span');
-    if (labelSpan && langPack) {
-      labelSpan.textContent = marqueePaused ? langPack.resume_btn : langPack.pause_btn;
-    }
-  };
-  if (strip && marqueeBtn) {
-    marqueeBtn.addEventListener('click', () => {
-      marqueePaused = !marqueePaused;
-      const langPack = dict[root.lang] || dict.en;
-      syncMarqueeBtn(langPack);
-    });
-  }
-
-  // 6. Interactive 5-stage pipeline (zero height jump, keyboard + pause control)
+  // 7. Interactive 5-stage pipeline (smooth progress bar, pauses on hover/click)
   const pipeline = document.querySelector('[data-pipeline]');
-  let pipeUserPaused = false;
-  let pipeInView = false;
-  let pipeTimer = null;
-  const pipeToggleBtn = document.querySelector('[data-pipe-toggle]');
-
-  const syncPipeBtn = (langPack) => {
-    if (!pipeToggleBtn || !langPack) return;
-    const labelSpan = pipeToggleBtn.querySelector('span');
-    if (labelSpan) {
-      labelSpan.textContent = pipeUserPaused ? langPack.resume_auto_btn : langPack.pause_auto_btn;
-    }
-  };
-
   if (pipeline) {
     const tablist = pipeline.querySelector('[role="tablist"]');
     const steps = [...pipeline.querySelectorAll('[role="tab"]')];
     const panels = [...pipeline.querySelectorAll('[role="tabpanel"]')];
     const stepMs = parseInt(getComputedStyle(root).getPropertyValue('--step-duration'), 10) || 5200;
     let current = 0;
+    let userLocked = false;
+    let pointerHover = false;
+    let inView = false;
+    let timer = null;
 
     const show = (index) => {
       current = index;
@@ -150,29 +161,37 @@
     };
 
     const stopCycle = () => {
-      if (pipeTimer) {
-        clearInterval(pipeTimer);
-        pipeTimer = null;
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
       }
       pipeline.classList.remove('is-auto');
     };
 
     const startCycle = () => {
-      if (motionQuery.matches || pipeUserPaused || !pipeInView || pipeTimer) return;
+      if (motionQuery.matches || userLocked || pointerHover || !inView || timer) return;
       pipeline.classList.add('is-auto');
-      pipeTimer = setInterval(() => show((current + 1) % steps.length), stepMs);
+      timer = setInterval(() => show((current + 1) % steps.length), stepMs);
     };
 
     const choose = (index, userInitiated = true) => {
       if (userInitiated) {
-        pipeUserPaused = true;
+        userLocked = true;
         stopCycle();
-        syncPipeBtn(dict[root.lang] || dict.en);
       }
       show(index);
     };
 
     steps.forEach((step, i) => step.addEventListener('click', () => choose(i, true)));
+
+    pipeline.addEventListener('mouseenter', () => {
+      pointerHover = true;
+      stopCycle();
+    });
+    pipeline.addEventListener('mouseleave', () => {
+      pointerHover = false;
+      startCycle();
+    });
 
     if (tablist) {
       tablist.addEventListener('keydown', (event) => {
@@ -190,50 +209,16 @@
       });
     }
 
-    if (pipeToggleBtn) {
-      pipeToggleBtn.addEventListener('click', () => {
-        pipeUserPaused = !pipeUserPaused;
-        syncPipeBtn(dict[root.lang] || dict.en);
-        if (pipeUserPaused) stopCycle();
-        else startCycle();
-      });
-    }
-
     if (hasObserver) {
       new IntersectionObserver(([entry]) => {
-        pipeInView = Boolean(entry && entry.isIntersecting);
-        if (pipeInView) startCycle();
+        inView = Boolean(entry && entry.isIntersecting);
+        if (inView) startCycle();
         else stopCycle();
       }, { threshold: 0.25 }).observe(pipeline);
     }
 
     show(0);
   }
-
-  // 7. Tactile 3D porcelain tilt & specular sheen on hero cards (fine pointer only)
-  document.querySelectorAll('[data-tilt]').forEach((card) => {
-    card.addEventListener('pointermove', (event) => {
-      if (motionQuery.matches || !finePointerQuery.matches) return;
-      const rect = card.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const px = (event.clientX - rect.left) / rect.width;
-      const py = (event.clientY - rect.top) / rect.height;
-      const rx = ((0.5 - py) * 4.5).toFixed(2);
-      const ry = ((px - 0.5) * 4.5).toFixed(2);
-      card.style.setProperty('--rx', `${rx}deg`);
-      card.style.setProperty('--ry', `${ry}deg`);
-      card.style.setProperty('--hover-y', '-4px');
-      card.style.setProperty('--sheen-x', `${(px * 100).toFixed(1)}%`);
-      card.style.setProperty('--sheen-y', `${(py * 100).toFixed(1)}%`);
-      card.style.setProperty('--sheen-o', '1');
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.setProperty('--rx', '0deg');
-      card.style.setProperty('--ry', '0deg');
-      card.style.setProperty('--hover-y', '0px');
-      card.style.setProperty('--sheen-o', '0');
-    });
-  });
 
   // 8. Safe trilingual switching (EN / 繁 / 简) using textContent only
   const langButtons = [...document.querySelectorAll('[data-lang-btn]')];
@@ -266,7 +251,6 @@
       });
     });
 
-    // Update mobile responsive table cell role labels cleanly
     const roleMap = [
       ['Clerk / Operator', pack.perm_th_clerk],
       ['Manager', pack.perm_th_mgr],
@@ -282,9 +266,6 @@
     langButtons.forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.getAttribute('data-lang-btn') === code));
     });
-
-    syncMarqueeBtn(pack);
-    syncPipeBtn(pack);
 
     try { localStorage.setItem('theodic_lang', code); } catch (_) {}
   };
