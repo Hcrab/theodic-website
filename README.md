@@ -1,44 +1,33 @@
-# Theodic website
+# Theodic Website
 
-A static, single-page website. No build step and no dependencies: open `index.html` in a browser, or upload the whole folder to any static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages).
+Static corporate website for [Theodic](https://github.com/Hcrab/theodic-website), synchronized with the latest Theodic SME AIOS platform architecture (personal super-agent workspace, editable `MEMORY.md`, 8 enterprise IM channels, Office/PDF suite, Tauri 2 desktop CUA harness, 40-table PostgreSQL Forced RLS, pure `httpx` FinOps routing, Three-Tier pricing, and turnkey on-premise localization).
 
-## Files
+Zero build step required — pure HTML, CSS, vanilla JS (`EN / 繁體中文 / 简体中文`), high-resolution PNG brand lockups, and Markdown mirrors (`index.md`, `index.zh-HK.md`, `index.zh-CN.md`, `llms.txt`).
 
-```
-index.html            The website
-index.md              Plain-text (Markdown) copy of all website text, for AI assistants and search tools
-llms.txt              Short summary that points AI tools to index.md (llmstxt.org convention)
-robots.txt            Crawler rules (everything allowed)
-.nojekyll             Tells GitHub Pages to serve files as-is
-assets/css/styles.css All styles; colors, fonts and spacing are set at the top
-assets/js/main.js     Scroll reveals, number count-ups and the five-stage tabs
-assets/img/           Logo (dark and light versions), favicons, original logo file
-scripts/check_content.py  Checks that index.md contains all text from index.html
+## Local Preview & Validation
+
+```bash
+# Serve locally on loopback
+python3 -m http.server 8777 --bind 127.0.0.1
+
+# Validate HTML <-> Markdown parity & 100% trilingual i18n dictionary coverage
+python3 scripts/check_content.py
 ```
 
-## Editing text
+Open `http://127.0.0.1:8777/` (append `?lang=zh-HK` or `?lang=zh-CN` or switch via header controls).
 
-1. Change the text in `index.html`.
-2. Make the same change in `index.md`.
-3. Run `python scripts/check_content.py`. It lists any text that is on the website but missing from `index.md`.
+## Structure
 
-Text inside product illustrations (the purchase order, review table and small UI mock-ups) is marked `data-md="skip"` and is not copied into `index.md`.
+- `index.html` — Semantic landing page with mobile/tablet `popover` drawer, trilingual switcher, 3D porcelain hero triptych, 3-pillar architecture, 5-stage interactive pipeline, safety boundary, 2x2 governance grid, balanced permissions matrix, verified outcomes, pricing tiers + on-premise hardware matrix, HKUST team, and contact CTA.
+- `assets/css/styles.css` — Warm Museum Alabaster (`#FAF8F5`), Linen (`#F3EFE9`), Obsidian (`#111110`), Carbon Ink (`#171717`), and Deep Ink Cobalt (`#1B4F9C` / `#6EA3F2`) tokens; fluid `rem` typography; individual transform 3D hover tilt; state-aware sticky header; WCAG 2.2.2 motion pause controls; responsive permissions table cards.
+- `assets/js/translations.js` — Plain-text `en`, `zh-HK`, and `zh-CN` dictionary (rendered exclusively via `textContent` and explicit ARIA attributes).
+- `assets/js/main.js` — IntersectionObserver sticky nav sentinel, popover drawer sync, marquee/pipeline pause toggles, CSS anchor-positioned tab logic, scroll reveals, count-ups, and fine-pointer 3D card tilt.
+- `assets/img/` — 3x Lanczos `theodic-logo-{dark,light}.png` (`2157x345`), `theodic-mark-{dark,light}.png` (`675x345`), `og-card.png` (`1200x630`), and icons.
+- `index.md`, `index.zh-HK.md`, `index.zh-CN.md`, `llms.txt`, `sitemap.xml`, `robots.txt` — Crawl & AI-assistant plain-text mirrors.
+- `scripts/check_content.py` — Parity and trilingual key verifier.
 
-## Changing the look
+## Pre-launch Checklist
 
-All colors, fonts and spacing live in the "Design tokens" block at the top of `assets/css/styles.css`. The palette comes from the logo: ink `#111111` on paper `#FDF8F4`, with beige `#F3EADF` for alternating sections.
-
-The CSS is grouped in page order and uses `block__element--modifier` class names (for example `hero__title`, `btn--light`), so each class belongs to one section.
-
-## Motion
-
-- The hero intro is pure CSS and plays on load.
-- Other sections fade in on scroll. Add `data-reveal` to an element to animate it; add `data-stagger` to its parent to reveal siblings one after another.
-- Numbers with `data-count` (and optional `data-from`) count up when they appear.
-- Visitors with "reduce motion" turned on see the final state with no animation.
-
-## Before launch
-
-- Replace the placeholder email `hello@theodic.com` (in `index.html`, `index.md` and `llms.txt`).
-- Once the domain is known, add `<link rel="canonical">`, an `og:url`, an `og:image` and a `sitemap.xml`.
-- Fonts load from Google Fonts. To self-host them, download the files into `assets/fonts/` and replace the Google Fonts link.
+- Replace `hello@theodic.com` once the production domain inbox is active.
+- Set `<link rel="canonical">` and update `og:image` / `sitemap.xml` URLs to the bound production domain (e.g. Cloudflare Tunnel on AliCloud HK ECS or Cloudflare Pages).
+- If full Mainland China low-latency access without Cloudflare proxy is needed, consider self-hosting Google Fonts woff2 subsets under `assets/fonts/`.

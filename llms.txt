@@ -1,21 +1,29 @@
 # Theodic
 
-> Theodic is a governed AI workbench for Hong Kong SMEs. It turns purchase orders, WhatsApp messages and emails into audited ERP drafts that a person approves before anything is written, without migrating the company's existing ERP or accounting systems.
+> Theodic is a governed AI operating system for Hong Kong SMEs. It pairs a Muse-grade personal super-agent (editable per-user MEMORY.md, 8 enterprise IM channels, Office/PDF suite, Tauri 2 desktop harness) on top with a deterministic enterprise governance harness underneath, without migrating Xero, ABSS, Odoo, ERPNext, or Excel.
 
-Key facts:
+Key verified facts:
 
-- Works alongside Xero, ABSS, Odoo, ERPNext and Excel via API or CSV.
-- Drafts only: Theodic never sends payments or dispatches goods on its own, and every ERP write needs approval from someone other than the submitter.
-- Role and row-level permissions control who can submit, correct, approve and see each field. Nobody can approve their own submission.
-- Pricing (HKD): Stage 1 diagnosis HK$4,000 and validation benchmark HK$10,000; Stage 2 live pilot HK$25,000 and production ERP connector setup HK$15,000; Stage 3 managed service HK$4,000/month.
-- Workbench languages: English, Traditional Chinese and Simplified Chinese.
-- Based in Hong Kong SAR; founding team from HKUST.
+- **Architecture footprint**: 49 Python core modules (23,198 LOC), 134 TypeScript UI files (69,677 LOC), 40 PostgreSQL tables with Forced RLS, sealed maintainer SOUL.md (`403 SYSTEM_POLICY_IMMUTABLE`), and Reserve-First External Outbox (`aios_external_action_outbox`).
+- **Channels & Office suite**: Native HMAC webhooks for WhatsApp Business, WeCom, Feishu/Lark, DingTalk, Slack, Microsoft Teams, Telegram, and LINE; sandboxed DOCX/XLSX/PPTX/PDF extraction (5 MB / 60 pages / 17s); slash tools (`/calc`, `/csv`, `/find`, `/web`, `/agenda`, `/submitted`, `/knowledge`, `/report`) and Streamable MCP Calendar/Zoom booking.
+- **Tauri 2 desktop harness**: macOS `.dmg` & Windows `.msi` holding zero local LLM keys (`OS Keychain` `<=24h` device token only), `CmdOrCtrl+Escape` kill switch, single-window AX/UIA inspection with GREEN/YELLOW/RED confirmation tokens.
+- **Verified engineering gates**: 100% (44/44) adversarial & memory-poisoning recall with 0 false positives; 99.25% work-boundary classifier accuracy across 20,000 concurrent evaluations; 49.75x L1 cache speedup and 85.31% tool output reduction; pure `httpx + pydantic` adapters (`deepseek-flash` / `deepseek-v4-pro`, zero `litellm`).
+- **Commercial pricing (HKD)**:
+  - Tier 0 (PO OCR Intake Desk): HK$3,800–4,000/mo (5 seats, 3,500 pages) or HK$760/seat/mo; optional one-time staged diagnosis/benchmark/pilot/setup (HK$4k + HK$10k + HK$25k + HK$15k = HK$54k).
+  - Tier 1 (Core AIOS Cloud): HK$6,200 Lite (8 seats) / HK$9,800 Pro (15 seats, HK$653/seat) / HK$11,800 Crown (15 seats) or BYOK HK$4,800/mo. Seamless Flash step-down after 5h/7d pool limits.
+  - Tier 2 (Desktop CUA & Enterprise Local): HK$11,800 Lite / HK$18,800 Pro / HK$22,800 Crown (15 seats, HK$1,253–1,520/seat) or BYOK HK$8,800/mo.
+  - 15-seat mixed benchmark (12 Tier 1 Pro + 3 Tier 2 Crown): HK$12,396/mo (42% below HK$21,226/mo Hong Kong accounting clerk).
+  - Turnkey zero-cap on-premise boxes (3-yr OEM warranty): L1 Hybrid HK$38k–75k, L2 Offline HK$188k–298k, L3 Air-Gapped up to HK$468k.
+- **Founding team (HKUST)**: Lau Hoi Yiu (MGMT Y4, CEO), Zheng Botao (Rex) (MAEC Y3, Co-Founder & R&D Architecture Lead), Chen Haofeng Michael (MATH/CS Y3, Co-Founder & Policy/Verification Lead), Sun Yiping (CSE Y1, Software Engineer).
 
-## Website
+## Links
 
-- [Full website content (Markdown)](index.md): every section of the homepage as plain Markdown, including how it works, governance, permissions, pricing and team.
-- [Homepage](index.html): the visual website.
+- [Live Hong Kong Sandbox](https://aios-demo.hk-demo.workers.dev): Reviewer-gated deployment behind Cloudflare Workers VPC.
+- [Full homepage text (English)](index.md): Plain Markdown mirror of the entire English site.
+- [Full homepage text (繁體中文)](index.zh-HK.md): Hong Kong Traditional Chinese plain Markdown mirror.
+- [Full homepage text (简体中文)](index.zh-CN.md): Simplified Chinese plain Markdown mirror.
+- [Homepage (Visual)](index.html): Interactive static homepage with EN / 繁體中文 / 简体中文 switcher.
 
 ## Contact
 
-- [Email](mailto:hello@theodic.com): book a workflow diagnosis.
+- [Email](mailto:hello@theodic.com): Book a workflow diagnosis.
