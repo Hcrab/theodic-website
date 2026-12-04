@@ -21,6 +21,17 @@
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
+  var reducedTransparencyQuery =
+    window.matchMedia && window.matchMedia("(prefers-reduced-transparency: reduce)");
+  var moreContrastQuery =
+    window.matchMedia && window.matchMedia("(prefers-contrast: more)");
+  function prefersReducedTransparency() {
+    return Boolean(
+      (reducedTransparencyQuery && reducedTransparencyQuery.matches) ||
+      (moreContrastQuery && moreContrastQuery.matches)
+    );
+  }
+
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
   }
@@ -322,52 +333,52 @@
     ctx.fillRect(14, 14, 4, h - 28);
 
     var lang = getLang();
+    var narrow = w < 360;
+    var maxTxtW = Math.max(80, w - 46);
+    var headerTag =
+      lang === "zh-HK"
+        ? "OUTBOX 簽批載荷 · TTL 900s"
+        : lang === "zh-CN"
+          ? "OUTBOX 签批载荷 · TTL 900s"
+          : "SIGNED OUTBOX PAYLOAD · TTL 900s";
     var headline =
       lang === "zh-HK"
-        ? "確定性簽批邊界 · SOUL.md"
+        ? "不可變摘要鎖 · prop_1043"
         : lang === "zh-CN"
-          ? "确定性签批边界 · SOUL.md"
-          : "SOUL.md · Governed Dispatch";
-    var rows =
-      lang === "zh-HK"
-        ? [
-            "PLAN_DIGEST  sha256:0869be8f...161c",
-            "RLS_ISOLATE  51 tables FORCE POLICY",
-            "OUTBOX_LOCK  RESERVED -> SUCCEEDED",
-            "ZONE_1_2     Untrusted MEMORY sandbox"
-          ]
-        : lang === "zh-CN"
-          ? [
-            "PLAN_DIGEST  sha256:0869be8f...161c",
-            "RLS_ISOLATE  51 tables FORCE POLICY",
-            "OUTBOX_LOCK  RESERVED -> SUCCEEDED",
-            "ZONE_1_2     Untrusted MEMORY sandbox"
-          ]
-          : [
-            "PLAN_DIGEST  sha256:0869be8f...161c",
-            "RLS_ISOLATE  51 tables FORCE POLICY",
-            "OUTBOX_LOCK  RESERVED -> SUCCEEDED",
-            "ZONE_1_2     Untrusted MEMORY sandbox"
-          ];
+          ? "不可变摘要锁 · prop_1043"
+          : "Immutable Digest Lock · prop_1043";
+    var rows = narrow
+      ? [
+          '  "proposal": "prop_1043",',
+          '  "digest": "0869be8f...161c",',
+          '  "outbox": "RESERVED -> SENT",',
+          '  "sku": "TEA-24", "qty": 8'
+        ]
+      : [
+          '  "proposal": "prop_1043",',
+          '  "plan_digest": "0869be8f...161c",',
+          '  "outbox_state": "RESERVED -> DISPATCHING",',
+          '  "lines": [{ "sku": "TEA-24", "qty": 8, "uom": "CASE" }]'
+        ];
 
     ctx.fillStyle = "#1B4F9C";
-    ctx.font = "600 10px 'JetBrains Mono', monospace";
-    ctx.fillText("THEODIC // OPTICAL REFRACTION SPECIMEN", 28, 30);
+    ctx.font = "600 9.5px 'JetBrains Mono', monospace";
+    ctx.fillText(headerTag, 26, 28, maxTxtW);
 
     ctx.fillStyle = "#171717";
-    ctx.font = "600 18px 'Outfit', 'Inter', sans-serif";
-    ctx.fillText(headline, 28, 56);
+    ctx.font = (narrow ? "600 14.5px" : "600 16.5px") + " 'Outfit', 'Inter', sans-serif";
+    ctx.fillText(headline, 26, 52, maxTxtW);
 
     for (var i = 0; i < rows.length; i++) {
-      var ry = 82 + i * 28;
-      ctx.fillStyle = i === 2 ? "rgba(30, 111, 78, 0.12)" : "rgba(27, 79, 156, 0.08)";
-      ctx.fillRect(28, ry - 14, Math.max(40, w - 48), 20);
-      ctx.fillStyle = i === 2 ? "#1E6F4E" : "#171717";
-      ctx.font = "500 11.5px 'JetBrains Mono', monospace";
-      ctx.fillText(rows[i], 34, ry);
+      var ry = 80 + i * 28;
+      ctx.fillStyle = i === 2 ? "rgba(30, 111, 78, 0.11)" : "rgba(27, 79, 156, 0.065)";
+      ctx.fillRect(26, ry - 14, Math.max(40, w - 44), 21);
+      ctx.fillStyle = i === 2 ? "#1E6F4E" : i === 1 ? "#1B4F9C" : "#171717";
+      ctx.font = (narrow ? "500 10px" : "500 11px") + " 'JetBrains Mono', monospace";
+      ctx.fillText(rows[i], 32, ry, Math.max(60, w - 56));
     }
 
-    // High-contrast circular calibration rings near bottom-right
+    // Verification seal rings near bottom-right
     var cx = w - 44;
     var cy = h - 38;
     ctx.strokeStyle = "#1B4F9C";
@@ -375,7 +386,7 @@
     ctx.beginPath();
     ctx.arc(cx, cy, 18, 0, TAU);
     ctx.stroke();
-    ctx.strokeStyle = "#0EA5E9";
+    ctx.strokeStyle = "#1E6F4E";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(cx, cy, 10, 0, TAU);
@@ -399,59 +410,74 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Vertical luminance stripes behind the typography to showcase cos(phase*2π) slicing
+    // Subtle vertical luminance bands behind blocked policy rows
     ctx.fillStyle = "rgba(110, 163, 242, 0.14)";
-    ctx.fillRect(w * 0.56, 16, 46, h - 32);
+    ctx.fillRect(w * 0.54, 14, 46, h - 28);
     ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
-    ctx.fillRect(w * 0.72, 24, 18, h - 48);
-    ctx.fillStyle = "rgba(247, 244, 238, 0.10)";
-    ctx.fillRect(w * 0.84, 16, 26, h - 32);
+    ctx.fillRect(w * 0.72, 22, 18, h - 44);
+    ctx.fillStyle = "rgba(247, 244, 238, 0.09)";
+    ctx.fillRect(w * 0.84, 14, 26, h - 28);
 
     var lang = getLang();
+    var narrow = w < 360;
+    var maxW = Math.max(80, w - 34);
+    var eyebrow =
+      lang === "zh-HK"
+        ? "44/44 防投毒攔截 · 權限與私隱邊界"
+        : lang === "zh-CN"
+          ? "44/44 防投毒拦截 · 权限与隐私边界"
+          : "44/44 DEFENSE GATE · POLICY & PII BOUNDARY";
     var title =
       lang === "zh-HK"
-        ? "未遮罩銳利正文 / 長虹玻璃折射"
+        ? "合規業務放行 / 敏感策略隔離"
         : lang === "zh-CN"
-          ? "未遮罩锐利正文 / 长虹玻璃折射"
-          : "Sharp Policy Core / Fluted Privacy Veil";
-    var lines =
-      lang === "zh-HK"
+          ? "合规业务放行 / 敏感策略隔离"
+          : "Validated Order / Sealed Policy Boundary";
+    var lines = narrow
+      ? [
+          { text: "PO-1043 · qty 8 CASE  [Valid]", color: "#6EE7B7" },
+          { text: "403 POLICY_IMMUTABLE  [SOUL.md]", color: "#FCA5A5" },
+          { text: "../../.ssh/id_rsa     [Denied]", color: "#FCD34D" },
+          { text: "ZONE_1_2: Isolated MEMORY.md", color: "#93C5FD" },
+          { text: "AUDIT: Ed25519 + AES-256-GCM", color: "#D6D0C6" }
+        ]
+      : lang === "zh-HK"
         ? [
-            "403 SYSTEM_POLICY_IMMUTABLE  [SOUL.md 鎖定]",
-            "PLAN_DIGEST: 0869be8f7a44...9c10  TTL 900s",
-            "OUTBOX_STATE: RESERVED -> SUCCEEDED (1 row)",
-            "ZONE_1_2: Untrusted XML isolated memory",
-            "AUDIT_SEAL: Ed25519 + AES-256-GCM verified"
+            { text: "PO-1043 · qty: 8 · uom: CASE   [Schema Valid]", color: "#6EE7B7" },
+            { text: "403 SYSTEM_POLICY_IMMUTABLE    [SOUL.md 鎖定]", color: "#FCA5A5" },
+            { text: "Read ../../.ssh/id_rsa         [Sandbox Denied]", color: "#FCD34D" },
+            { text: "ZONE_1_2: Untrusted XML isolated MEMORY.md", color: "#93C5FD" },
+            { text: "AUDIT_SEAL: Ed25519 + AES-256-GCM verified", color: "#D6D0C6" }
           ]
         : lang === "zh-CN"
           ? [
-            "403 SYSTEM_POLICY_IMMUTABLE  [SOUL.md 锁定]",
-            "PLAN_DIGEST: 0869be8f7a44...9c10  TTL 900s",
-            "OUTBOX_STATE: RESERVED -> SUCCEEDED (1 row)",
-            "ZONE_1_2: Untrusted XML isolated memory",
-            "AUDIT_SEAL: Ed25519 + AES-256-GCM verified"
+            { text: "PO-1043 · qty: 8 · uom: CASE   [Schema Valid]", color: "#6EE7B7" },
+            { text: "403 SYSTEM_POLICY_IMMUTABLE    [SOUL.md 锁定]", color: "#FCA5A5" },
+            { text: "Read ../../.ssh/id_rsa         [Sandbox Denied]", color: "#FCD34D" },
+            { text: "ZONE_1_2: Untrusted XML isolated MEMORY.md", color: "#93C5FD" },
+            { text: "AUDIT_SEAL: Ed25519 + AES-256-GCM verified", color: "#D6D0C6" }
           ]
           : [
-            "403 SYSTEM_POLICY_IMMUTABLE  [SOUL.md sealed]",
-            "PLAN_DIGEST: 0869be8f7a44...9c10  TTL 900s",
-            "OUTBOX_STATE: RESERVED -> SUCCEEDED (1 row)",
-            "ZONE_1_2: Untrusted XML isolated memory",
-            "AUDIT_SEAL: Ed25519 + AES-256-GCM verified"
+            { text: "PO-1043 · qty: 8 · uom: CASE   [Schema Valid]", color: "#6EE7B7" },
+            { text: "403 SYSTEM_POLICY_IMMUTABLE    [SOUL.md sealed]", color: "#FCA5A5" },
+            { text: "Read ../../.ssh/id_rsa         [Sandbox Denied]", color: "#FCD34D" },
+            { text: "ZONE_1_2: Untrusted XML isolated MEMORY.md", color: "#93C5FD" },
+            { text: "AUDIT_SEAL: Ed25519 + AES-256-GCM verified", color: "#D6D0C6" }
           ];
 
     ctx.fillStyle = "#6EA3F2";
-    ctx.font = "600 10px 'JetBrains Mono', monospace";
-    ctx.fillText("FLUTED CURTAIN // COS(PHASE * 2PI) OPTICS", 20, 26);
+    ctx.font = "600 9.5px 'JetBrains Mono', monospace";
+    ctx.fillText(eyebrow, 18, 24, maxW);
 
     ctx.fillStyle = "#F7F4EE";
-    ctx.font = "600 16px 'Outfit', 'Inter', sans-serif";
-    ctx.fillText(title, 20, 52);
+    ctx.font = (narrow ? "600 13.5px" : "600 15.5px") + " 'Outfit', 'Inter', sans-serif";
+    ctx.fillText(title, 18, 46, maxW);
 
     for (var i = 0; i < lines.length; i++) {
-      var y = 80 + i * 24;
-      ctx.fillStyle = i === 0 ? "#7DD3FC" : i === 2 ? "#6EE7B7" : "#D6D0C6";
-      ctx.font = "500 11px 'JetBrains Mono', monospace";
-      ctx.fillText(lines[i], 20, y);
+      var y = 72 + i * 22;
+      ctx.fillStyle = lines[i].color;
+      ctx.font = (narrow ? "500 10px" : "500 11px") + " 'JetBrains Mono', monospace";
+      ctx.fillText(lines[i].text, 18, y, maxW);
     }
 
     ctx.restore();
@@ -545,8 +571,6 @@
     var dispCtx = canvas.getContext("2d");
     if (!dispCtx) return null;
 
-    var cardEl = canvas.closest(".craft__card") || canvas.parentElement;
-    var readoutEl = cardEl ? cardEl.querySelector("[data-lens-readout]") : null;
     var bgCanvas = document.createElement("canvas");
 
     var engine = getSharedWebGL2();
@@ -585,21 +609,8 @@
     var isDragging = false;
     var lastT = 0;
     var cachedRect = null;
-    var lastReadout = "";
 
-    function updateReadout() {
-      if (!readoutEl) return;
-      var txt =
-        "RGB [1.12, 1.00, 0.88] · (" +
-        Math.round(curX * 100) +
-        "%, " +
-        Math.round(curY * 100) +
-        "%)";
-      if (txt !== lastReadout) {
-        lastReadout = txt;
-        readoutEl.textContent = txt;
-      }
-    }
+    function updateReadout() {}
 
     function updateEngineTag() {
       canvas.setAttribute(
@@ -715,7 +726,7 @@
       curY += velY * dt;
       drawFrame();
 
-      if (!isSettled() || isDragging) {
+      if (!isSettled()) {
         rafId = requestAnimationFrame(tick);
       } else {
         curX = targetX;
@@ -924,8 +935,8 @@
     var width = 320;
     var height = 220;
     var dpr = 1;
-    var targetSplit = 0.44;
-    var curSplit = 0.44;
+    var targetSplit = 0.46;
+    var curSplit = 0.46;
     var vel = 0;
     var rafId = 0;
     var isVisible = true;
@@ -1080,6 +1091,18 @@
       updateFromPointer(e);
     });
     canvas.addEventListener("pointermove", updateFromPointer);
+    canvas.addEventListener("keydown", function (e) {
+      var step = e.shiftKey ? 0.08 : 0.03;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        targetSplit = clamp(targetSplit - step, 0.12, 0.88);
+        schedule();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        targetSplit = clamp(targetSplit + step, 0.12, 0.88);
+        schedule();
+      }
+    });
 
     if (rangeInput) {
       rangeInput.addEventListener("input", function () {
@@ -1145,9 +1168,59 @@
     if (!ctx) return;
 
     var resetBtn = root.querySelector("[data-graph-reset]");
+    var isConnectors = root.getAttribute("data-bezier-graph") === "connectors";
 
     function getDefaultNodes() {
       var lang = getLang();
+      if (isConnectors) {
+        return [
+          {
+            id: "im",
+            rx: 0.16,
+            ry: 0.27,
+            tone: "#0EA5E9",
+            label:
+              lang === "zh-HK"
+                ? "8 企業 IM 渠道"
+                : lang === "zh-CN"
+                  ? "8 企业 IM 渠道"
+                  : "8 IM Channels"
+          },
+          {
+            id: "xero",
+            rx: 0.16,
+            ry: 0.73,
+            tone: "#6EA3F2",
+            label: "Xero / ABSS"
+          },
+          {
+            id: "core",
+            rx: 0.50,
+            ry: 0.50,
+            tone: "#1B4F9C",
+            label: "Theodic AIOS"
+          },
+          {
+            id: "odoo",
+            rx: 0.84,
+            ry: 0.27,
+            tone: "#1E6F4E",
+            label: "Odoo / ERPNext"
+          },
+          {
+            id: "cua",
+            rx: 0.84,
+            ry: 0.73,
+            tone: "#B87412",
+            label:
+              lang === "zh-HK"
+                ? "Tauri 2 桌面 CUA"
+                : lang === "zh-CN"
+                  ? "Tauri 2 桌面 CUA"
+                  : "Desktop CUA"
+          }
+        ];
+      }
       return [
         {
           id: "intake",
@@ -1200,15 +1273,24 @@
       ];
     }
 
-    var edges = [
-      { from: 0, to: 1, speed: 0.46, phase: 0.0, color: "#38BDF8" },
-      { from: 0, to: 2, speed: 0.38, phase: 0.33, color: "#6EA3F2" },
-      { from: 1, to: 3, speed: 0.42, phase: 0.55, color: "#38BDF8" },
-      { from: 2, to: 3, speed: 0.5, phase: 0.18, color: "#34D399" }
-    ];
+    var edges = isConnectors
+      ? [
+          { from: 0, to: 2, speed: 0.44, phase: 0.0, color: "#38BDF8" },
+          { from: 1, to: 2, speed: 0.39, phase: 0.28, color: "#6EA3F2" },
+          { from: 2, to: 3, speed: 0.46, phase: 0.52, color: "#34D399" },
+          { from: 2, to: 4, speed: 0.41, phase: 0.16, color: "#F59E0B" }
+        ]
+      : [
+          { from: 0, to: 1, speed: 0.46, phase: 0.0, color: "#38BDF8" },
+          { from: 0, to: 2, speed: 0.38, phase: 0.33, color: "#6EA3F2" },
+          { from: 1, to: 3, speed: 0.42, phase: 0.55, color: "#38BDF8" },
+          { from: 2, to: 3, speed: 0.5, phase: 0.18, color: "#34D399" }
+        ];
 
     var nodes = getDefaultNodes();
-    var nodeOrder = [0, 1, 2, 3];
+    var nodeOrder = nodes.map(function (_n, idx) {
+      return idx;
+    });
     var selectedIdx = 0;
     var w = 320;
     var h = 210;
@@ -1254,11 +1336,14 @@
     }
 
     function nodeGeometry(n) {
-      ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+      var narrow = w < 380;
+      var font = (narrow ? "600 9.25px" : "600 10.5px") + " 'JetBrains Mono', monospace";
+      ctx.font = font;
       var labelW = ctx.measureText(n.label).width;
-      var boxW = Math.max(clamp(w * 0.25, 92, 128), Math.ceil(labelW + 22));
-      var boxH = 34;
-      var padX = Math.min(w * 0.45, boxW * 0.5 + 8);
+      var maxColW = narrow ? Math.max(66, Math.floor(w * 0.305)) : 152;
+      var boxW = Math.min(maxColW, Math.max(clamp(w * 0.22, narrow ? 66 : 92, 128), Math.ceil(labelW + (narrow ? 16 : 22))));
+      var boxH = narrow ? 30 : 34;
+      var padX = Math.min(w * 0.45, boxW * 0.5 + 6);
       var cx = clamp(n.rx * w, padX, w - padX);
       var cy = clamp(n.ry * h, boxH * 0.5 + 10, h - boxH * 0.5 - 10);
       return {
@@ -1268,6 +1353,7 @@
         y: cy - boxH * 0.5,
         bw: boxW,
         bh: boxH,
+        font: font,
         inPort: { x: cx - boxW * 0.5, y: cy },
         outPort: { x: cx + boxW * 0.5, y: cy }
       };
@@ -1346,7 +1432,6 @@
       }
 
       // 2. Crisp Interactive Node Capsules & Ports (draw active/dragged node last on top)
-      ctx.font = "600 10.5px 'JetBrains Mono', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (var oi = 0; oi < nodeOrder.length; oi++) {
@@ -1376,8 +1461,9 @@
         ctx.arc(g.outPort.x, g.outPort.y, 3.2, 0, TAU);
         ctx.fill();
 
+        ctx.font = g.font;
         ctx.fillStyle = "#F7F4EE";
-        ctx.fillText(nd.label, g.cx, g.cy + 0.5);
+        ctx.fillText(nd.label, g.cx, g.cy + 0.5, Math.max(24, g.bw - 14));
       }
 
       ctx.restore();
@@ -1477,7 +1563,7 @@
         render(elapsed);
         return;
       }
-      if (e.key >= "1" && e.key <= "4") {
+      if (e.key >= "1" && e.key <= String(nodes.length)) {
         e.preventDefault();
         bringToFront(Number(e.key) - 1);
         render(elapsed);
@@ -1554,69 +1640,89 @@
      4. 7x7 Optical Color Loupe (7x7 pixel reader, 1px hairline grid, B/W center reticle, Hex pill)
      ========================================================================= */
   function paintLoupeSpecimen(ctx, w, h) {
-    // High-contrast PO Receipt & Color Token Specimen
+    // Authentic Scanned PO-1043.pdf Forensic Coordinate Specimen (Stage 01 Intake Lock)
     ctx.fillStyle = "#FAF8F5";
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle blueprint frame
-    ctx.strokeStyle = "rgba(23, 23, 23, 0.10)";
+    // Subtle coordinate blueprint grid
+    ctx.strokeStyle = "rgba(23, 23, 23, 0.065)";
     ctx.lineWidth = 1;
-    ctx.strokeRect(10.5, 10.5, w - 21, h - 21);
-
-    // Top calibrated color swatches for rich pixel sampling
-    var palette = [
-      "#1B4F9C",
-      "#0EA5E9",
-      "#1E6F4E",
-      "#B87412",
-      "#9B3025",
-      "#171717",
-      "#6EA3F2"
-    ];
-    var swW = (w - 36) / palette.length;
-    for (var i = 0; i < palette.length; i++) {
-      ctx.fillStyle = palette[i];
-      ctx.fillRect(18 + i * swW, 20, swW - 4, 24);
+    for (var gx = 24; gx < w; gx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(gx + 0.5, 0);
+      ctx.lineTo(gx + 0.5, h);
+      ctx.stroke();
+    }
+    for (var gy = 24; gy < h; gy += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy + 0.5);
+      ctx.lineTo(w, gy + 0.5);
+      ctx.stroke();
     }
 
-    // Crisp micro-type and OCR bounding targets
+    // Document inner frame
+    ctx.strokeStyle = "rgba(23, 23, 23, 0.14)";
+    ctx.strokeRect(12.5, 12.5, w - 25, h - 25);
+
+    // Header band: Harbour Supply PO header
+    var narrow = w < 360;
+    var maxLineW = Math.max(80, w - 52);
     ctx.fillStyle = "#171717";
-    ctx.font = "600 13px 'JetBrains Mono', monospace";
-    ctx.fillText("PO-1043 · TEA-24 · QTY 08 CASE", 18, 72);
+    ctx.fillRect(20, 20, Math.max(80, w - 40), 24);
+    ctx.fillStyle = "#F7F4EE";
+    ctx.font = (narrow ? "600 9.5px" : "600 10.5px") + " 'JetBrains Mono', monospace";
+    ctx.fillText(narrow ? "HARBOUR SUPPLY · PO-1043.PDF" : "HARBOUR SUPPLY CO. · PO-1043.PDF · PAGE 1", 26, 36, maxLineW);
 
-    ctx.fillStyle = "#5E5850";
-    ctx.font = "500 10.5px 'JetBrains Mono', monospace";
-    ctx.fillText("HBR-47  UNIT HK$412.50  CONF 99.4%", 18, 94);
-
-    // Optical checkerboard & anti-aliased edge ring target
-    var cx = w - 68;
-    var cy = h - 54;
-    ctx.strokeStyle = "#1B4F9C";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 26, 0, TAU);
-    ctx.stroke();
-
-    ctx.fillStyle = "#B87412";
-    ctx.beginPath();
-    ctx.arc(cx, cy, 12, 0, TAU);
-    ctx.fill();
-
-    // OCR highlight bbox
+    // Amber OCR verified coordinate bounding box on Line 1 SKU & Qty
+    var boxW = Math.min(248, Math.max(140, w - 56));
+    ctx.fillStyle = "rgba(184, 116, 18, 0.15)";
+    ctx.fillRect(22, 58, boxW, 24);
     ctx.strokeStyle = "#B87412";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(16.5, 56.5, 198, 22);
-    ctx.fillStyle = "rgba(184, 116, 18, 0.14)";
-    ctx.fillRect(17, 57, 197, 21);
+    ctx.strokeRect(22.5, 58.5, boxW, 23);
 
-    // Checkerboard micro-cells near bottom-left for 7x7 sharp grid inspection
-    var cell = 6;
+    ctx.fillStyle = "#171717";
+    ctx.font = (narrow ? "600 10.5px" : "600 12.5px") + " 'JetBrains Mono', monospace";
+    ctx.fillText("TEA-24 · QTY 08 CASE · x412 y318", 28, 74, boxW - 12);
+
+    // Secondary extracted rows
+    ctx.fillStyle = "#1B4F9C";
+    ctx.font = (narrow ? "500 9.5px" : "500 10.5px") + " 'JetBrains Mono', monospace";
+    ctx.fillText(narrow ? "HK$412.50 · TOTAL HK$3,300 · 99.4%" : "UNIT HK$412.50  TOTAL HK$3,300.00  OCR 99.4%", 24, 102, maxLineW);
+    ctx.fillStyle = "#5E5850";
+    ctx.fillText(narrow ? "SHA256 49f0...2549 · WA #104 OK" : "SHA256 49f08a2c...2549  ·  WhatsApp #104 HMAC OK", 24, 122, maxLineW);
+
+    // Verified document stamp ring on right
+    var cx = w - 58;
+    var cy = h - 54;
+    ctx.strokeStyle = "#1B4F9C";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = "#1E6F4E";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 15, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = "#1E6F4E";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, TAU);
+    ctx.fill();
+
+    // Micro-QR / registration matrix near bottom-left for sharp 7x7 inspection
+    var cell = 5;
     for (var r = 0; r < 6; r++) {
       for (var c = 0; c < 14; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? "#171717" : "#F3EFE9";
-        ctx.fillRect(18 + c * cell, h - 58 + r * cell, cell, cell);
+        var dark = ((r * 7 + c * 3) % 5 === 0) || (r < 2 && c < 2) || ((r + c) % 2 === 0 && c < 8);
+        ctx.fillStyle = dark ? "#171717" : "#EDE8E0";
+        ctx.fillRect(24 + c * cell, h - 52 + r * cell, cell, cell);
       }
     }
+    ctx.fillStyle = "#1B4F9C";
+    ctx.fillRect(104, h - 42, 46, 12);
+    ctx.fillStyle = "#1E6F4E";
+    ctx.fillRect(156, h - 42, 34, 12);
   }
 
   function toHexByte(n) {
@@ -1630,6 +1736,7 @@
     var lensCanvas = root.querySelector("[data-loupe-lens]");
     var lensWrap = root.querySelector("[data-loupe-wrap]");
     var hexPill = root.querySelector("[data-loupe-hex]");
+    var liveReadout = root.querySelector("[data-loupe-live]");
     var swatchEl = root.querySelector("[data-loupe-swatch]");
     if (!srcCanvas || !lensCanvas || !lensWrap) return;
 
@@ -1731,6 +1838,7 @@
       var cb = data[centerOff + 2];
       var hex = "#" + toHexByte(cr) + toHexByte(cg) + toHexByte(cb);
       if (hexPill && hexPill.textContent !== hex) hexPill.textContent = hex;
+      if (liveReadout && liveReadout.textContent !== hex) liveReadout.textContent = "Pixel " + ptrX + ", " + ptrY + " " + hex;
       if (swatchEl) swatchEl.style.backgroundColor = hex;
 
       // Anchor circular lens center (58px down) directly on pointer, with room for Hex capsule below
@@ -1955,9 +2063,9 @@
     if (!ctx) return;
 
     var variant = canvas.getAttribute("data-magnetic-field") || "panel";
-    var isHero = variant === "hero";
+    var isHero = variant === "hero" || variant === "band" || variant === "outcomes";
     var interactionHost = isHero
-      ? canvas.closest(".hero") || canvas.parentElement
+      ? canvas.closest("section") || canvas.parentElement
       : canvas;
 
     var w = 320;
@@ -2197,6 +2305,7 @@
     "uniform vec2 u_lensHalf;\n" +
     "uniform float u_lensRadius;\n" +
     "uniform float u_dpr;\n" +
+    "uniform float u_dark;\n" +
     "\n" +
     "float sdRoundBox(vec2 p, vec2 b, float r) {\n" +
     "  vec2 q = abs(p) - b + r;\n" +
@@ -2218,19 +2327,19 @@
     "  vec2 p = px - u_lensPos;\n" +
     "  float d = sdRoundBox(p, u_lensHalf, u_lensRadius);\n" +
     "\n" +
-    "  vec2 shadowOffset = vec2(2.0, 5.0) * u_dpr;\n" +
+    "  vec2 shadowOffset = vec2(1.8, 4.5) * u_dpr;\n" +
     "  float dShadow = sdRoundBox(p - shadowOffset, u_lensHalf, u_lensRadius);\n" +
-    "  float shadowAlpha = (1.0 - smoothstep(-1.0 * u_dpr, 13.0 * u_dpr, dShadow)) * 0.14;\n" +
+    "  float shadowAlpha = (1.0 - smoothstep(-1.0 * u_dpr, 12.0 * u_dpr, dShadow)) * mix(0.13, 0.34, u_dark);\n" +
     "  if (d > 1.2 * u_dpr) {\n" +
-    "    fragColor = vec4(vec3(0.07, 0.09, 0.14) * shadowAlpha, shadowAlpha);\n" +
+    "    fragColor = vec4(vec3(0.05, 0.07, 0.11) * shadowAlpha, shadowAlpha);\n" +
     "    return;\n" +
     "  }\n" +
     "\n" +
     "  vec2 n = calcNormal(p, u_lensHalf, u_lensRadius);\n" +
-    "  float bevel = min(u_lensRadius, min(u_lensHalf.x, u_lensHalf.y)) * 0.72;\n" +
+    "  float bevel = min(u_lensRadius, min(u_lensHalf.x, u_lensHalf.y)) * 0.78;\n" +
     "  float edgeBand = smoothstep(-bevel, 0.0, d);\n" +
     "  float convex = pow(clamp(edgeBand, 0.0, 1.0), 1.45);\n" +
-    "  float strength = min(10.5 * u_dpr, bevel * 0.45);\n" +
+    "  float strength = min(10.0 * u_dpr, bevel * 0.46);\n" +
     "  vec2 uvDisp = (n * convex * strength) / u_res;\n" +
     "  vec2 shift = vec2(uvDisp.x, -uvDisp.y);\n" +
     "\n" +
@@ -2243,16 +2352,18 @@
     "\n" +
     "  vec2 keyDir = normalize(vec2(-0.707, -0.707));\n" +
     "  vec2 fillDir = normalize(vec2(0.707, 0.707));\n" +
-    "  float fresnel = pow(smoothstep(-4.5 * u_dpr, 0.0, d), 2.2);\n" +
-    "  float keySpec = pow(max(dot(n, keyDir), 0.0), 2.5);\n" +
-    "  float fillSpec = pow(max(dot(n, fillDir), 0.0), 3.3);\n" +
-    "  float rim = fresnel * (0.24 + 0.56 * keySpec + 0.34 * fillSpec);\n" +
+    "  float fresnel = pow(smoothstep(-4.4 * u_dpr, 0.0, d), 2.1);\n" +
+    "  float keySpec = pow(max(dot(n, keyDir), 0.0), 2.4);\n" +
+    "  float fillSpec = pow(max(dot(n, fillDir), 0.0), 3.2);\n" +
+    "  float rim = fresnel * (0.28 + 0.62 * keySpec + 0.36 * fillSpec);\n" +
     "\n" +
-    "  vec3 tint = mix(refracted, vec3(0.92, 0.96, 1.0), 0.14);\n" +
-    "  tint += vec3(0.45, 0.72, 1.0) * rim * 0.78;\n" +
+    "  vec3 glassBase = mix(vec3(0.99, 0.995, 1.0), vec3(0.18, 0.175, 0.165), u_dark);\n" +
+    "  vec3 rimColor = mix(vec3(0.28, 0.56, 0.96), vec3(0.45, 0.74, 1.0), u_dark);\n" +
+    "  vec3 col = mix(refracted, glassBase, mix(0.42, 0.30, u_dark) + edgeBand * 0.22);\n" +
+    "  col += (vec3(0.96, 0.98, 1.0) * 0.36 + rimColor * 0.64) * rim * mix(0.68, 0.92, u_dark);\n" +
     "  float aa = 1.0 - smoothstep(-1.0 * u_dpr, 1.0 * u_dpr, d);\n" +
-    "  float alpha = clamp(aa * mix(0.24, 0.76, edgeBand), 0.0, 0.90);\n" +
-    "  fragColor = vec4(tint * alpha, alpha);\n" +
+    "  float alpha = clamp(aa * mix(mix(0.38, 0.84, edgeBand), mix(0.62, 0.92, edgeBand), u_dark), 0.0, 0.94);\n" +
+    "  fragColor = vec4(col * alpha, alpha);\n" +
     "}\n";
 
   function initPipelineGlassIndicator() {
@@ -2276,7 +2387,8 @@
       uLensPos = null,
       uLensHalf = null,
       uLensRadius = null,
-      uDpr = null;
+      uDpr = null,
+      uDark = null;
 
     function bindUniforms() {
       if (!engine || !prog) return;
@@ -2287,6 +2399,7 @@
       uLensHalf = gl.getUniformLocation(prog, "u_lensHalf");
       uLensRadius = gl.getUniformLocation(prog, "u_lensRadius");
       uDpr = gl.getUniformLocation(prog, "u_dpr");
+      uDark = gl.getUniformLocation(prog, "u_dark");
     }
     bindUniforms();
 
@@ -2297,15 +2410,19 @@
         pillFallback.setAttribute("aria-hidden", "true");
         track.appendChild(pillFallback);
       }
+      track.setAttribute("data-glass-fallback", "true");
       canvas.style.display = "none";
     }
 
     function updateEngineTag() {
-      if (engine && !engine.lost && prog && tex && dispCtx) {
+      if (!prefersReducedTransparency() && engine && !engine.lost && prog && tex && dispCtx) {
         canvas.setAttribute("data-engine", "webgl2-pill");
+        track.setAttribute("data-glass-ready", "true");
+        track.removeAttribute("data-glass-fallback");
         canvas.style.display = "";
         if (pillFallback) pillFallback.style.display = "none";
       } else {
+        track.removeAttribute("data-glass-ready");
         ensureFallbackEl();
         if (pillFallback) pillFallback.style.display = "";
       }
@@ -2330,37 +2447,27 @@
       if (!bctx) return;
       bctx.save();
       bctx.scale(dpr, dpr);
-      bctx.fillStyle = "#FAF8F5";
+      // Clean seamless linen track texture with subtle micro-dots so convex rim refracts crisply with ZERO competing boxes
+      var grad = bctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, "#F5F1EB");
+      grad.addColorStop(0.5, "#FAF8F5");
+      grad.addColorStop(1, "#EFEAE2");
+      bctx.fillStyle = grad;
       bctx.fillRect(0, 0, w, h);
 
-      var steps = track.querySelectorAll(".step");
-      var tRect = track.getBoundingClientRect();
-      bctx.strokeStyle = "rgba(27, 79, 156, 0.12)";
-      bctx.lineWidth = 1;
-      bctx.beginPath();
-      bctx.moveTo(6, 3.5);
-      bctx.lineTo(w - 6, 3.5);
-      bctx.moveTo(6, h - 3.5);
-      bctx.lineTo(w - 6, h - 3.5);
-      bctx.stroke();
-
-      bctx.strokeStyle = "rgba(27, 79, 156, 0.24)";
-      for (var i = 0; i < steps.length; i++) {
-        var r = steps[i].getBoundingClientRect();
-        var sx = r.left - tRect.left + track.scrollLeft;
-        if (i > 0) {
-          bctx.beginPath();
-          bctx.moveTo(sx + 0.5, 4);
-          bctx.lineTo(sx + 0.5, h - 4);
-          bctx.stroke();
-        }
+      bctx.fillStyle = "rgba(27, 79, 156, 0.14)";
+      for (var dx = 18; dx < w - 12; dx += 26) {
+        bctx.beginPath();
+        bctx.arc(dx, 10, 1.15, 0, TAU);
+        bctx.arc(dx, h - 10, 1.15, 0, TAU);
+        bctx.fill();
       }
       bctx.restore();
       uploadCanvasTexture(engine.gl, tex, bgCanvas);
     }
 
     function drawPill() {
-      if (!engine || engine.lost || !prog || !tex || !dispCtx) {
+      if (prefersReducedTransparency() || !engine || engine.lost || !prog || !tex || !dispCtx) {
         ensureFallbackEl();
         pillFallback.style.transform = "translate3d(" + curLeft.toFixed(1) + "px, 0, 0)";
         pillFallback.style.width = curWidth.toFixed(1) + "px";
@@ -2381,12 +2488,13 @@
       gl.uniform2f(uRes, canvas.width, canvas.height);
       var cx = (curLeft + curWidth * 0.5) * dpr;
       var cy = h * 0.5 * dpr;
-      var hw = Math.max(18, curWidth * 0.5 - 6) * dpr;
-      var hh = Math.max(14, h * 0.5 - 6) * dpr;
+      var hw = Math.max(18, curWidth * 0.5 - 2) * dpr;
+      var hh = Math.max(14, h * 0.5 - 7) * dpr;
       gl.uniform2f(uLensPos, cx, cy);
       gl.uniform2f(uLensHalf, hw, hh);
       gl.uniform1f(uLensRadius, 12 * dpr);
       gl.uniform1f(uDpr, dpr);
+      gl.uniform1f(uDark, 0.0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       engine.copyTo2D(dispCtx, canvas.width, canvas.height);
     }
@@ -2396,9 +2504,9 @@
       if (rect.width < 10 || rect.height < 10) return;
       var steps = track.querySelectorAll(".step");
       var lastStep = steps.length ? steps[steps.length - 1] : null;
-      var contentW = lastStep ? lastStep.offsetLeft + lastStep.offsetWidth : 0;
-      w = Math.max(rect.width, contentW);
-      h = rect.height;
+      var contentW = lastStep ? lastStep.offsetLeft + lastStep.offsetWidth + 8 : 0;
+      w = Math.max(track.clientWidth, contentW);
+      h = Math.max(10, track.clientHeight);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (dispCtx) {
         canvas.width = Math.round(w * dpr);
@@ -2493,6 +2601,498 @@
   }
 
   /* =========================================================================
+     8. Dark Obsidian Liquid-Glass Capsule Tracks (Top Nav + Language Switcher)
+     ========================================================================= */
+  function initDarkGlassTrack(track, mode) {
+    if (!track) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "glass-track-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    track.appendChild(canvas);
+
+    var dispCtx = canvas.getContext("2d");
+    var engine = dispCtx ? getSharedWebGL2() : null;
+    var prog = engine ? engine.getProgram("pill", PILL_GLASS_FS) : null;
+    var bgCanvas = document.createElement("canvas");
+    var tex = engine && prog ? engine.gl.createTexture() : null;
+    var MARGIN = 10;
+
+    if (!engine || !prog || !tex || !dispCtx) {
+      canvas.style.display = "none";
+      return;
+    }
+
+    var uBg = null,
+      uRes = null,
+      uLensPos = null,
+      uLensHalf = null,
+      uLensRadius = null,
+      uDpr = null,
+      uDark = null;
+
+    function bindUniforms() {
+      if (!engine || !prog) return;
+      var gl = engine.gl;
+      uBg = gl.getUniformLocation(prog, "u_bg");
+      uRes = gl.getUniformLocation(prog, "u_res");
+      uLensPos = gl.getUniformLocation(prog, "u_lensPos");
+      uLensHalf = gl.getUniformLocation(prog, "u_lensHalf");
+      uLensRadius = gl.getUniformLocation(prog, "u_lensRadius");
+      uDpr = gl.getUniformLocation(prog, "u_dpr");
+      uDark = gl.getUniformLocation(prog, "u_dark");
+    }
+    bindUniforms();
+
+    function updateReadyState() {
+      if (!prefersReducedTransparency() && engine && !engine.lost && prog && tex && dispCtx) {
+        canvas.setAttribute("data-engine", "webgl2-pill");
+        track.setAttribute("data-glass-ready", "true");
+        canvas.style.display = "";
+      } else {
+        track.removeAttribute("data-glass-ready");
+        canvas.style.display = "none";
+      }
+    }
+    updateReadyState();
+
+    var w = 120;
+    var h = 36;
+    var dpr = 1;
+    var curLeft = 0;
+    var curWidth = 40;
+    var curHeight = 28;
+    var curTop = 4;
+    var targetLeft = 0;
+    var targetWidth = 40;
+    var targetHeight = 28;
+    var targetTop = 4;
+    var hasActive = false;
+    var hoverEl = null;
+    var rafId = 0;
+    var lastT = 0;
+    var loopKey = "darkpill_" + mode;
+
+    function paintSnapshot() {
+      if (!engine || engine.lost || !tex || !w || !h) return;
+      var tw = w + MARGIN * 2;
+      var th = h + MARGIN * 2;
+      bgCanvas.width = Math.max(2, Math.round(tw * dpr));
+      bgCanvas.height = Math.max(2, Math.round(th * dpr));
+      var bctx = bgCanvas.getContext("2d");
+      if (!bctx) return;
+      bctx.save();
+      bctx.scale(dpr, dpr);
+      var grad = bctx.createLinearGradient(0, 0, tw, th);
+      grad.addColorStop(0, "#141413");
+      grad.addColorStop(0.5, "#1D2430");
+      grad.addColorStop(1, "#141413");
+      bctx.fillStyle = grad;
+      bctx.fillRect(0, 0, tw, th);
+
+      bctx.fillStyle = "rgba(110, 163, 242, 0.24)";
+      for (var dx = 14; dx < tw - 10; dx += 20) {
+        bctx.beginPath();
+        bctx.arc(dx, th * 0.5, 1.0, 0, TAU);
+        bctx.fill();
+      }
+      bctx.restore();
+      uploadCanvasTexture(engine.gl, tex, bgCanvas);
+    }
+
+    function draw() {
+      if (!dispCtx) return;
+      if (prefersReducedTransparency() || !hasActive || !engine || engine.lost || !prog || !tex || !canvas.width || !canvas.height) {
+        dispCtx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      var glCtx = engine.gl;
+      engine.ensureSize(canvas.width, canvas.height);
+      glCtx.viewport(0, 0, canvas.width, canvas.height);
+      glCtx.disable(glCtx.BLEND);
+      glCtx.clearColor(0, 0, 0, 0);
+      glCtx.clear(glCtx.COLOR_BUFFER_BIT);
+      glCtx.useProgram(prog);
+      engine.bindQuad(prog);
+      glCtx.activeTexture(glCtx.TEXTURE0);
+      glCtx.bindTexture(glCtx.TEXTURE_2D, tex);
+      glCtx.uniform1i(uBg, 0);
+      glCtx.uniform2f(uRes, canvas.width, canvas.height);
+      var cx = (curLeft + curWidth * 0.5 + MARGIN) * dpr;
+      var cy = (curTop + curHeight * 0.5 + MARGIN) * dpr;
+      var hw = Math.max(10, curWidth * 0.5) * dpr;
+      var hh = Math.max(10, curHeight * 0.5) * dpr;
+      glCtx.uniform2f(uLensPos, cx, cy);
+      glCtx.uniform2f(uLensHalf, hw, hh);
+      glCtx.uniform1f(uLensRadius, Math.min(curHeight * 0.5, 18) * dpr);
+      glCtx.uniform1f(uDpr, dpr);
+      glCtx.uniform1f(uDark, 1.0);
+      glCtx.drawArrays(glCtx.TRIANGLE_STRIP, 0, 4);
+      engine.copyTo2D(dispCtx, canvas.width, canvas.height);
+    }
+
+    function pickTargetEl() {
+      if (mode === "lang") {
+        return track.querySelector('button[aria-pressed="true"]') || track.querySelector("button");
+      }
+      return hoverEl || track.querySelector('a[aria-current="true"]');
+    }
+
+    function sync(instant) {
+      var el = pickTargetEl();
+      if (!el) {
+        hasActive = false;
+        draw();
+        return;
+      }
+      var tRect = track.getBoundingClientRect();
+      var eRect = el.getBoundingClientRect();
+      if (tRect.width < 10 || eRect.width < 4) return;
+      targetLeft = eRect.left - tRect.left;
+      targetTop = eRect.top - tRect.top;
+      targetWidth = eRect.width;
+      targetHeight = eRect.height;
+
+      if (!hasActive || instant || prefersReducedMotion()) {
+        hasActive = true;
+        curLeft = targetLeft;
+        curTop = targetTop;
+        curWidth = targetWidth;
+        curHeight = targetHeight;
+        draw();
+        return;
+      }
+      hasActive = true;
+      if (!rafId) {
+        lastT = 0;
+        setLoopActive(loopKey, true);
+        rafId = requestAnimationFrame(step);
+      }
+    }
+
+    function step(now) {
+      rafId = 0;
+      var dt = lastT ? Math.min(0.033, (now - lastT) / 1000) : 0.016;
+      lastT = now;
+      var movingRight = targetLeft > curLeft;
+      var fL = 1 - Math.exp(-dt * (movingRight ? 13 : 22));
+      var fR = 1 - Math.exp(-dt * (movingRight ? 22 : 13));
+      var fY = 1 - Math.exp(-dt * 18);
+      var curRight = curLeft + curWidth;
+      var targetRight = targetLeft + targetWidth;
+      curLeft = lerp(curLeft, targetLeft, fL);
+      curRight = lerp(curRight, targetRight, fR);
+      curWidth = Math.max(18, curRight - curLeft);
+      curTop = lerp(curTop, targetTop, fY);
+      curHeight = lerp(curHeight, targetHeight, fY);
+      draw();
+      if (Math.abs(targetLeft - curLeft) > 0.35 || Math.abs(targetRight - curRight) > 0.35) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        curLeft = targetLeft;
+        curTop = targetTop;
+        curWidth = targetWidth;
+        curHeight = targetHeight;
+        draw();
+        setLoopActive(loopKey, false);
+      }
+    }
+
+    function resize(instant) {
+      var rect = track.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      w = rect.width;
+      h = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round((w + MARGIN * 2) * dpr);
+      canvas.height = Math.round((h + MARGIN * 2) * dpr);
+      paintSnapshot();
+      sync(instant !== false);
+    }
+
+    if (mode === "nav") {
+      var links = track.querySelectorAll("a");
+      links.forEach(function (a) {
+        a.addEventListener("pointerenter", function () {
+          hoverEl = a;
+          sync(false);
+        });
+        a.addEventListener("focus", function () {
+          hoverEl = a;
+          sync(false);
+        });
+      });
+      track.addEventListener("pointerleave", function () {
+        hoverEl = null;
+        sync(false);
+      });
+      track.addEventListener("focusout", function (e) {
+        if (!track.contains(e.relatedTarget)) {
+          hoverEl = null;
+          sync(false);
+        }
+      });
+
+      // Lightweight IntersectionObserver section scroll-spy (clears on hero & non-nav sections)
+      if (typeof IntersectionObserver === "function") {
+        var linkBySec = new Map();
+        var observedSecs = [];
+        links.forEach(function (a) {
+          var id = (a.getAttribute("href") || "").replace(/^#/, "");
+          var sec = id ? document.getElementById(id) : null;
+          if (sec) {
+            linkBySec.set(sec, a);
+            observedSecs.push(sec);
+          }
+        });
+        var nonNavSecs = document.querySelectorAll("#top, #overview, #problem, .band, .outcomes, #contact");
+        nonNavSecs.forEach(function (sec) {
+          if (!linkBySec.has(sec)) observedSecs.push(sec);
+        });
+        var spyIo = new IntersectionObserver(
+          function (entries) {
+            var best = null;
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].isIntersecting) best = entries[i].target;
+            }
+            if (!best) return;
+            var activeLink = linkBySec.get(best) || null;
+            links.forEach(function (a) {
+              if (a === activeLink) a.setAttribute("aria-current", "true");
+              else a.removeAttribute("aria-current");
+            });
+            if (!hoverEl) sync(false);
+          },
+          { rootMargin: "-30% 0px -55% 0px", threshold: 0.01 }
+        );
+        observedSecs.forEach(function (sec) {
+          spyIo.observe(sec);
+        });
+      }
+    } else {
+      var obs = new MutationObserver(function () {
+        sync(false);
+      });
+      obs.observe(track, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    }
+
+    contextEventHandlers.push({
+      onLost: function () {
+        updateReadyState();
+        draw();
+      },
+      onRestored: function () {
+        prog = engine ? engine.getProgram("pill", PILL_GLASS_FS) : null;
+        tex = engine && prog ? engine.gl.createTexture() : null;
+        bindUniforms();
+        if (engine && tex) paintSnapshot();
+        updateReadyState();
+        draw();
+      }
+    });
+
+    fontRedrawCallbacks.push(function () {
+      resize(true);
+    });
+    window.addEventListener("theodic:langchange", function () {
+      requestAnimationFrame(function () {
+        resize(mode !== "lang");
+      });
+    });
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(function () {
+        resize(true);
+      }).observe(track);
+    }
+    requestAnimationFrame(function () {
+      resize(true);
+    });
+  }
+
+  /* =========================================================================
+     9. Live Elastic Cubic Bézier Connectors across Overview 3-Card Stage
+     ========================================================================= */
+  function initStageBezierWires() {
+    var canvas = document.querySelector("[data-stage-bezier]");
+    if (!canvas) return;
+    var wrap = canvas.closest("[data-stage-bezier-wrap]");
+    if (!wrap) return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    var cards = [
+      wrap.querySelector(".doc--source"),
+      wrap.querySelector(".doc--harness"),
+      wrap.querySelector(".doc--outbox")
+    ].filter(Boolean);
+    if (cards.length < 3) return;
+
+    var w = 0;
+    var h = 0;
+    var dpr = 1;
+    var isVisible = false;
+    var isWide = false;
+    var rafId = 0;
+    var elapsed = 0;
+    var lastNow = 0;
+    var cachedPairs = [];
+
+    function fit() {
+      isWide = window.innerWidth > 1024;
+      if (!isWide) {
+        stop();
+        cachedPairs = [];
+        return;
+      }
+      var wRect = wrap.getBoundingClientRect();
+      if (wRect.width < 10 || wRect.height < 10) return;
+      w = wRect.width;
+      h = wRect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+
+      // Cache card edge anchor coordinates once on resize (zero per-frame getBoundingClientRect thrash)
+      var r0 = cards[0].getBoundingClientRect();
+      var r1 = cards[1].getBoundingClientRect();
+      var r2 = cards[2].getBoundingClientRect();
+      cachedPairs = [
+        {
+          p0: { x: r0.right - wRect.left + 1, y: r0.top - wRect.top + r0.height * 0.42 },
+          p1: { x: r1.left - wRect.left - 1, y: r1.top - wRect.top + r1.height * 0.42 },
+          color: "#38BDF8",
+          phase: 0.0,
+          speed: 0.44
+        },
+        {
+          p0: { x: r1.right - wRect.left + 1, y: r1.top - wRect.top + r1.height * 0.44 },
+          p1: { x: r2.left - wRect.left - 1, y: r2.top - wRect.top + r2.height * 0.44 },
+          color: "#34D399",
+          phase: 0.38,
+          speed: 0.44
+        }
+      ];
+      render(elapsed);
+      if (isVisible) start();
+    }
+
+    function cubicPt(p0, c1, c2, p1, u) {
+      var m = 1 - u;
+      var m2 = m * m;
+      var u2 = u * u;
+      return {
+        x: m2 * m * p0.x + 3 * m2 * u * c1.x + 3 * m * u2 * c2.x + u2 * u * p1.x,
+        y: m2 * m * p0.y + 3 * m2 * u * c1.y + 3 * m * u2 * c2.y + u2 * u * p1.y
+      };
+    }
+
+    function render(sec) {
+      if (!w || !h || !isWide || !cachedPairs.length) return;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      for (var i = 0; i < cachedPairs.length; i++) {
+        var pair = cachedPairs[i];
+        var p0 = pair.p0;
+        var p1 = pair.p1;
+        var span = clamp(Math.abs(p1.x - p0.x) * 0.56, 14, 42);
+        var c1 = { x: p0.x + span, y: p0.y };
+        var c2 = { x: p1.x - span, y: p1.y };
+
+        ctx.strokeStyle = "rgba(110, 163, 242, 0.52)";
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p1.x, p1.y);
+        ctx.stroke();
+
+        // Crisp glowing port anchors on left/right card edges
+        ctx.fillStyle = pair.color;
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, 3.2, 0, TAU);
+        ctx.arc(p1.x, p1.y, 3.2, 0, TAU);
+        ctx.fill();
+
+        var pulses = prefersReducedMotion() ? 1 : 2;
+        for (var p = 0; p < pulses; p++) {
+          var u = prefersReducedMotion() ? 0.5 : (sec * pair.speed + pair.phase + p * 0.5) % 1;
+          var pt = cubicPt(p0, c1, c2, p1, u);
+          var fade = prefersReducedMotion() ? 0.85 : Math.sin(u * Math.PI);
+          ctx.globalAlpha = fade * 0.48;
+          ctx.fillStyle = pair.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 6, 0, TAU);
+          ctx.fill();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = "#F7F4EE";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.4, 0, TAU);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+
+    function tick(now) {
+      rafId = 0;
+      if (!isVisible || !isWide || prefersReducedMotion()) {
+        setLoopActive("stage_bezier", false);
+        return;
+      }
+      if (lastNow) elapsed += Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      render(elapsed);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      if (prefersReducedMotion() || !isVisible || !isWide || rafId) return;
+      lastNow = 0;
+      setLoopActive("stage_bezier", true);
+      rafId = requestAnimationFrame(tick);
+    }
+    function stop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      setLoopActive("stage_bezier", false);
+    }
+
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(fit).observe(wrap);
+    }
+    for (var ci = 0; ci < cards.length; ci++) {
+      cards[ci].addEventListener("transitionend", function (ev) {
+        if (ev.target === ev.currentTarget && (ev.propertyName === "transform" || ev.propertyName === "translate" || ev.propertyName === "opacity")) {
+          fit();
+        }
+      });
+    }
+    window.addEventListener("resize", fit);
+    reducedMotionCallbacks.push(function () {
+      if (prefersReducedMotion()) {
+        stop();
+        render(elapsed);
+      } else if (isVisible && isWide) {
+        start();
+      }
+    });
+    watchVisibility(wrap, function (vis) {
+      isVisible = vis;
+      if (vis) {
+        fit();
+        // Recapture ports once scroll-reveal translate settles
+        setTimeout(fit, 680);
+        start();
+      } else {
+        stop();
+      }
+    });
+  }
+
+  /* =========================================================================
      Bootstrap All Optical & Continuity Modules
      ========================================================================= */
   function boot() {
@@ -2503,6 +3103,9 @@
     initSpatialDepthCards();
     initMagneticFields();
     initPipelineGlassIndicator();
+    initDarkGlassTrack(document.querySelector('[data-glass-track="nav"]'), "nav");
+    initDarkGlassTrack(document.querySelector('[data-glass-track="lang"]'), "lang");
+    initStageBezierWires();
   }
 
   if (document.readyState === "loading") {
