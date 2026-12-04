@@ -66,17 +66,6 @@ Every turn passes through deterministic intake, FinOps caching, boundary & polic
 4. **Digest Outbox.** SHA-256 digest locks and Reserve-First Outbox stop duplicate sends. Every approval signs the exact JSON payload hash (plan_digest, 900 s TTL). Any post-approval edit invalidates execution, while aios_external_action_outbox guards ERP writes, SMTP emails, and Zoom bookings against retry duplicates.
 5. **Read-Back & RLS.** Read-back receipt verification across 51 Forced-RLS tables. Workers write once inside PostgreSQL advisory-locked / SKIP LOCKED transactions, read back the ERP or SMTP receipt to verify exactly one record landed, and append an Ed25519 / AES-256-GCM entry with OpenTelemetry tracing.
 
-### Interactive optical & continuity studio
-
-Inspect the live WebGL2 lens refraction, fluted privacy veil, draggable cubic Bézier topology, 7×7 pixel loupe, 900px 3-plane cards, and magnetic vector lattice powering the workspace.
-
-1. **Liquid glass capsule lens:** Rounded-capsule distance field with analytical edge gradients, 1.12 / 1.00 / 0.88 RGB dispersion, dual-direction Fresnel rim highlights, and offset shadow.
-2. **Fluted ribbed glass veil:** Fixed vertical periodicity refracting covered slices horizontally via cos(phase * 2π) with vertical soft-focus and ridge micro-glints beside sharp text.
-3. **Elastic node-graph wires:** Drag any stage node freely; locked horizontal handles prevent tangent kinks at any angle while signal packets glide uniformly and fade at both ports.
-4. **7×7 optical pixel loupe:** Inspects the 7×7 pixel grid around the pointer inside a circular magnifier with hairline grid dividers, dual black/white reticle, and live Hex capsule.
-5. **3-plane spatial depth card:** 900px preserve-3d hierarchy lifting base plate (0px), mid geometry (34px), and foreground copy (56px) with counter-shifting mid-layer cast shadow.
-6. **Magnetic dot-matrix lattice:** Uniform Canvas matrix computing Gaussian radial repulsion along unit vectors from the pointer while smoothly scaling dot radii and shifting to sky blue.
-
 Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zoom meeting booking, and spreadsheet/document verification.
 
 ## The non-negotiable safety boundary
