@@ -4,7 +4,7 @@
 
 Key verified facts:
 
-- **Architecture footprint**: 49 Python core modules (23,198 LOC), 134 TypeScript UI files (69,677 LOC), 40 PostgreSQL tables with Forced RLS, sealed maintainer SOUL.md (`403 SYSTEM_POLICY_IMMUTABLE`), and Reserve-First External Outbox (`aios_external_action_outbox`).
+- **Architecture footprint**: 49 Python core modules (23,198 LOC), 134 TypeScript UI files (69,677 LOC), 51 PostgreSQL tables with Forced RLS, sealed maintainer SOUL.md (`403 SYSTEM_POLICY_IMMUTABLE`), and Reserve-First External Outbox (`aios_external_action_outbox`).
 - **Channels & Office suite**: Native HMAC webhooks for WhatsApp Business, WeCom, Feishu/Lark, DingTalk, Slack, Microsoft Teams, Telegram, and LINE; sandboxed DOCX/XLSX/PPTX/PDF extraction (5 MB / 60 pages / 17s); slash tools (`/calc`, `/csv`, `/find`, `/web`, `/agenda`, `/submitted`, `/knowledge`, `/report`) and Streamable MCP Calendar/Zoom booking.
 - **Tauri 2 desktop harness**: macOS `.dmg` & Windows `.msi` holding zero local LLM keys (`OS Keychain` `<=24h` device token only), `CmdOrCtrl+Escape` kill switch, single-window AX/UIA inspection with GREEN/YELLOW/RED confirmation tokens.
 - **Verified engineering gates**: 100% (44/44) adversarial & memory-poisoning recall with 0 false positives; 99.25% work-boundary classifier accuracy across 20,000 concurrent evaluations; 49.75x L1 cache speedup and 85.31% tool output reduction; pure `httpx + pydantic` adapters (`deepseek-flash` / `deepseek-v4-pro`, zero `litellm`).

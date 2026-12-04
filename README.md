@@ -1,6 +1,6 @@
 # Theodic Website
 
-Static corporate website for [Theodic](https://github.com/Hcrab/theodic-website), synchronized with the latest Theodic SME AIOS platform architecture (personal super-agent workspace, editable `MEMORY.md`, 8 enterprise IM channels, Office/PDF suite, Tauri 2 desktop CUA harness, 40-table PostgreSQL Forced RLS, pure `httpx` FinOps routing, Three-Tier pricing, and turnkey on-premise localization).
+Static corporate website for [Theodic](https://github.com/Hcrab/theodic-website), synchronized with the latest Theodic SME AIOS platform architecture (personal super-agent workspace, editable `MEMORY.md`, 8 enterprise IM channels, Office/PDF suite, Tauri 2 desktop CUA harness, 51-table PostgreSQL Forced RLS, pure `httpx` FinOps routing, Three-Tier pricing, and turnkey on-premise localization).
 
 Zero build step required — pure HTML, CSS, vanilla JS (`EN / 繁體中文 / 简体中文`), high-resolution PNG brand lockups, and Markdown mirrors (`index.md`, `index.zh-HK.md`, `index.zh-CN.md`, `llms.txt`).
 
