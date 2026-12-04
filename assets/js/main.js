@@ -210,30 +210,7 @@
     show(0);
   }
 
-  // 7. Tactile 3D porcelain tilt & specular sheen on hero cards (fine pointer only)
-  document.querySelectorAll('[data-tilt]').forEach((card) => {
-    card.addEventListener('pointermove', (event) => {
-      if (motionQuery.matches || !finePointerQuery.matches) return;
-      const rect = card.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const px = (event.clientX - rect.left) / rect.width;
-      const py = (event.clientY - rect.top) / rect.height;
-      const rx = ((0.5 - py) * 4.5).toFixed(2);
-      const ry = ((px - 0.5) * 4.5).toFixed(2);
-      card.style.setProperty('--rx', `${rx}deg`);
-      card.style.setProperty('--ry', `${ry}deg`);
-      card.style.setProperty('--hover-y', '-4px');
-      card.style.setProperty('--sheen-x', `${(px * 100).toFixed(1)}%`);
-      card.style.setProperty('--sheen-y', `${(py * 100).toFixed(1)}%`);
-      card.style.setProperty('--sheen-o', '1');
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.setProperty('--rx', '0deg');
-      card.style.setProperty('--ry', '0deg');
-      card.style.setProperty('--hover-y', '0px');
-      card.style.setProperty('--sheen-o', '0');
-    });
-  });
+  // 7. 3D card depth physics migrated cleanly to zero-thrash settling rAF in optical-motion.js
 
   // 8. Safe trilingual switching (EN / 繁 / 简) using textContent only
   const langButtons = [...document.querySelectorAll('[data-lang-btn]')];
@@ -287,6 +264,7 @@
     syncPipeBtn(pack);
 
     try { localStorage.setItem('theodic_lang', code); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('theodic:langchange', { detail: code }));
   };
 
   langButtons.forEach((btn) => {

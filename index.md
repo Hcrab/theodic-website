@@ -5,7 +5,7 @@
 **Hong Kong SME AI Operating System.** Theodic pairs a personal AI workspace, editable long-term memory, and 8 enterprise IM channels on top with a deterministic governance harness underneath. Routine extraction, Office parsing, and calculations clear locally; exceptions, external emails, and ERP writes wait for human sign-off.
 
 - Keep Xero, ABSS, Odoo and Excel as they are
-- 40-table Forced RLS & tamper-evident Outbox
+- 51-table Forced RLS & tamper-evident Outbox
 - English, 繁體中文 & 简体中文 native workbench
 
 Live Sandbox: [https://aios-demo.hk-demo.workers.dev](https://aios-demo.hk-demo.workers.dev)
@@ -64,7 +64,18 @@ Every turn passes through deterministic intake, FinOps caching, boundary & polic
 2. **FinOps Route.** Deterministic local checks and L1 cache before calling heavier models. A <2 ms EffortRouter handles zero-cost / commands and memory captures locally, checks the L1 response cache (49.75x speedup), clears routine OCR on CPU, and runs pure httpx multi-provider failover (deepseek-flash / deepseek-v4-pro) with byte-invariant KV prefixes.
 3. **Policy Queue.** Work-boundary firewall and non-self-approval review queue. Off-topic automation triggers deterministic L1 nudge / L2 deny / L3 redacted PDPO escalation (99.25% accuracy), while business write proposals enforce strict separation of duties—submitters can never approve their own records.
 4. **Digest Outbox.** SHA-256 digest locks and Reserve-First Outbox stop duplicate sends. Every approval signs the exact JSON payload hash (plan_digest, 900 s TTL). Any post-approval edit invalidates execution, while aios_external_action_outbox guards ERP writes, SMTP emails, and Zoom bookings against retry duplicates.
-5. **Read-Back & RLS.** Read-back receipt verification across 40 Forced-RLS tables. Workers write once inside PostgreSQL advisory-locked / SKIP LOCKED transactions, read back the ERP or SMTP receipt to verify exactly one record landed, and append an Ed25519 / AES-256-GCM entry with OpenTelemetry tracing.
+5. **Read-Back & RLS.** Read-back receipt verification across 51 Forced-RLS tables. Workers write once inside PostgreSQL advisory-locked / SKIP LOCKED transactions, read back the ERP or SMTP receipt to verify exactly one record landed, and append an Ed25519 / AES-256-GCM entry with OpenTelemetry tracing.
+
+### Interactive optical & continuity studio
+
+Inspect the live WebGL2 lens refraction, fluted privacy veil, draggable cubic Bézier topology, 7×7 pixel loupe, 900px 3-plane cards, and magnetic vector lattice powering the workspace.
+
+1. **Liquid glass capsule lens:** Rounded-capsule distance field with analytical edge gradients, 1.12 / 1.00 / 0.88 RGB dispersion, dual-direction Fresnel rim highlights, and offset shadow.
+2. **Fluted ribbed glass veil:** Fixed vertical periodicity refracting covered slices horizontally via cos(phase * 2π) with vertical soft-focus and ridge micro-glints beside sharp text.
+3. **Elastic node-graph wires:** Drag any stage node freely; locked horizontal handles prevent tangent kinks at any angle while signal packets glide uniformly and fade at both ports.
+4. **7×7 optical pixel loupe:** Inspects the 7×7 pixel grid around the pointer inside a circular magnifier with hairline grid dividers, dual black/white reticle, and live Hex capsule.
+5. **3-plane spatial depth card:** 900px preserve-3d hierarchy lifting base plate (0px), mid geometry (34px), and foreground copy (56px) with counter-shifting mid-layer cast shadow.
+6. **Magnetic dot-matrix lattice:** Uniform Canvas matrix computing Gaussian radial repulsion along unit vectors from the pointer while smoothly scaling dot radii and shifting to sky blue.
 
 Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zoom meeting booking, and spreadsheet/document verification.
 
@@ -82,7 +93,7 @@ Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zo
 
 1. **Zero migration & pure-httpx FinOps routing.** Runs beside Xero, ABSS, Odoo, ERPNext, and Excel via API or CSV. Direct httpx + pydantic adapters remove litellm supply-chain risk while enforcing tenant region locks and soft-budget Flash step-down.
 2. **44/44 anti-poisoning & work-boundary defense.** Blocks hidden instructions inside vendor documents, .env/.ssh path escapes, secret leakage, and MEMORY.md poisoning before prompts assemble—verified at 100% block recall (44/44) with zero false positives.
-3. **40-table Forced RLS & Ed25519 audit ledger.** PostgreSQL 16 ENABLE + FORCE ROW LEVEL SECURITY isolates every tenant and subject across all 40 tables, paired with append-only telemetry and encrypted HK PCPD / GDPR / PIPL audit records.
+3. **51-table Forced RLS & Ed25519 audit ledger.** PostgreSQL 16 ENABLE + FORCE ROW LEVEL SECURITY isolates every tenant and subject across all 51 tables, paired with append-only telemetry and encrypted HK PCPD / GDPR / PIPL audit records.
 4. **Reserve-First Outbox & 15s SSE session guard.** Pre-dispatch reservations (RESERVED -> DISPATCHING -> SUCCEEDED / UNKNOWN) block double sends across ERPs, SMTP emails, and Zoom, while suspended staff tokens drop live streams within 15 seconds.
 
 ## Role & warehouse access control
@@ -155,7 +166,7 @@ All prices in Hong Kong dollars (HKD). Staged one-time onboarding totals HK$54,0
 
 ### Built by a four-member team from HKUST.
 
-We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 40-table RLS, and the HK edge stack in-house before external commercial scale-up.
+We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 51-table RLS, and the HK edge stack in-house before external commercial scale-up.
 
 - **01 · Lau Hoi Yiu** (HKUST MGMT · Y4) — Founder & CEO · Strategy & Commercialization. Previously at Goldman Sachs (PWM, GS AI & Copilot workflow integration) and PwC (governed AI audit & compliance); led Project Melo AI-5000 enterprise engagement.
 - **02 · Zheng Botao (Rex)** (HKUST MAEC · Y3) — Co-Founder, R&D · System Architecture & AIOS Lead. Automated extraction on 150+ IPO filings at SDIC Securities (-70% time) and audit RPA at BDO (-60% time); architected Theodic's 49-module Python core (23,198 LOC) & HK edge stack.

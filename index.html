@@ -47,6 +47,7 @@
   </script>
   <script defer src="assets/js/translations.js"></script>
   <script defer src="assets/js/main.js"></script>
+  <script defer src="assets/js/optical-motion.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -109,6 +110,7 @@
 
     <!-- ============ HERO ============ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
+      <canvas class="hero__field" data-magnetic-field="hero" aria-hidden="true"></canvas>
       <div class="wrap hero__inner">
         <div class="hero__copy">
           <p class="kicker kicker--on-dark" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
@@ -125,7 +127,7 @@
           </div>
           <ul class="hero__trust">
             <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span data-i18n="trust_1">Keep Xero, ABSS, Odoo and Excel as they are</span></li>
-            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span data-i18n="trust_2">40-table Forced RLS &amp; tamper-evident Outbox</span></li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span data-i18n="trust_2">51-table Forced RLS &amp; tamper-evident Outbox</span></li>
             <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span data-i18n="trust_3">English, 繁體中文 &amp; 简体中文 native workbench</span></li>
           </ul>
         </div>
@@ -134,12 +136,12 @@
         <div class="hero__stage" data-md="skip" role="img" aria-label="Three-layer workflow view: multimodal intake with editable MEMORY.md, deterministic OCR and policy verification, and locked digest approval.">
           <div class="hero__arch" aria-hidden="true"></div>
 
-          <article class="doc doc--source card-3d" data-tilt>
-            <div class="doc__top">
+          <article class="doc doc--source card-3d" data-tilt data-depth-card>
+            <div class="doc__top depth-mid">
               <span class="doc__label">01 Intake &amp; Memory</span>
               <span class="tag tag--cobalt">Zone 1.2 isolated</span>
             </div>
-            <div class="doc__items">
+            <div class="doc__items depth-fg">
               <div class="doc__item">
                 <div class="doc__item-head"><span>WhatsApp Business</span><span>10:42 HKT</span></div>
                 <p>Change TEA-24 to 8 cases on PO-1043, same delivery Friday.</p>
@@ -155,12 +157,12 @@
             </div>
           </article>
 
-          <article class="doc doc--harness card-3d" data-tilt>
-            <div class="doc__top">
+          <article class="doc doc--harness card-3d" data-tilt data-depth-card>
+            <div class="doc__top depth-mid">
               <span class="doc__label">02 Deterministic Harness</span>
               <span class="tag tag--warn">Human review</span>
             </div>
-            <table class="evidence">
+            <table class="evidence depth-fg">
               <thead><tr><th>Check</th><th>Local / Rule</th><th>Result</th><th>Gate</th></tr></thead>
               <tbody>
                 <tr><td>SOUL.md policy</td><td class="mono">immutable</td><td class="mono">0 leaks</td><td class="is-ok">Sealed</td></tr>
@@ -171,12 +173,12 @@
             </table>
           </article>
 
-          <article class="doc doc--outbox card-3d" data-tilt>
-            <div class="doc__top">
+          <article class="doc doc--outbox card-3d" data-tilt data-depth-card>
+            <div class="doc__top depth-mid">
               <span class="doc__label">03 Locked Outbox</span>
               <span class="tag tag--ok">Verified</span>
             </div>
-            <div class="doc__kv">
+            <div class="doc__kv depth-fg">
               <div class="doc__kv-row"><span>Reviewer</span><strong>Manager Z. Chen</strong></div>
               <div class="doc__kv-row"><span>Self-approval</span><strong class="is-ok">Blocked by policy</strong></div>
               <div class="doc__kv-row"><span>Plan digest</span><strong class="mono">0869be...161c</strong></div>
@@ -261,42 +263,42 @@
         </header>
 
         <div class="pillars" data-stagger>
-          <article class="pillar" data-reveal>
-            <div class="pillar__top">
+          <article class="pillar card-3d" data-tilt data-reveal>
+            <div class="pillar__top depth-mid">
               <span class="pillar__n mono">01</span>
               <span class="tag tag--cobalt" data-i18n="plat_1_tag">Workspace &amp; Memory</span>
             </div>
-            <h3 data-i18n="plat_1_title">Personal Workbench &amp; Editable MEMORY.md</h3>
-            <p data-i18n="plat_1_desc">Each seat gets a native messaging workspace, /memory editor, and file-first MEMORY.md isolated in Zone 1.2 (&lt;=1,200 tokens) with zero per-turn extraction calls, 1-click Undo snapshots, and permanent wipe support.</p>
-            <div class="pillar__specs">
+            <h3 class="depth-fg" data-i18n="plat_1_title">Personal Workbench &amp; Editable MEMORY.md</h3>
+            <p class="depth-fg" data-i18n="plat_1_desc">Each seat gets a native messaging workspace, /memory editor, and file-first MEMORY.md isolated in Zone 1.2 (&lt;=1,200 tokens) with zero per-turn extraction calls, 1-click Undo snapshots, and permanent wipe support.</p>
+            <div class="pillar__specs depth-mid">
               <span class="tag">MEMORY.md</span>
               <span class="tag">1-Click Undo</span>
               <span class="tag">MCP Calendar / Zoom</span>
             </div>
           </article>
 
-          <article class="pillar" data-reveal>
-            <div class="pillar__top">
+          <article class="pillar card-3d" data-tilt data-reveal>
+            <div class="pillar__top depth-mid">
               <span class="pillar__n mono">02</span>
               <span class="tag tag--cobalt" data-i18n="plat_2_tag">Channels &amp; Documents</span>
             </div>
-            <h3 data-i18n="plat_2_title">8-Channel Hub, Slash Tools &amp; Office Suite</h3>
-            <p data-i18n="plat_2_desc">Verified webhooks connect WhatsApp Business, WeCom, Feishu/Lark, DingTalk, Slack, Teams, Telegram, and LINE. Built-in tools handle /calc, /csv, /find, /web, /knowledge, and sandboxed DOCX/XLSX/PPTX/PDF analysis plus trilingual /report exports.</p>
-            <div class="pillar__specs">
+            <h3 class="depth-fg" data-i18n="plat_2_title">8-Channel Hub, Slash Tools &amp; Office Suite</h3>
+            <p class="depth-fg" data-i18n="plat_2_desc">Verified webhooks connect WhatsApp Business, WeCom, Feishu/Lark, DingTalk, Slack, Teams, Telegram, and LINE. Built-in tools handle /calc, /csv, /find, /web, /knowledge, and sandboxed DOCX/XLSX/PPTX/PDF analysis plus trilingual /report exports.</p>
+            <div class="pillar__specs depth-mid">
               <span class="tag">8 IM Channels</span>
               <span class="tag">Office + OCR</span>
               <span class="tag">/report PDF</span>
             </div>
           </article>
 
-          <article class="pillar" data-reveal>
-            <div class="pillar__top">
+          <article class="pillar card-3d" data-tilt data-reveal>
+            <div class="pillar__top depth-mid">
               <span class="pillar__n mono">03</span>
               <span class="tag tag--cobalt" data-i18n="plat_3_tag">Desktop &amp; Local CUA</span>
             </div>
-            <h3 data-i18n="plat_3_title">Tauri 2 Desktop Shell &amp; Governed CUA</h3>
-            <p data-i18n="plat_3_desc">Native macOS .dmg and Windows .msi harness holding zero local model keys (OS Keychain short-lived device token only), global CmdOrCtrl+Escape emergency kill switch, single-window allowlists, and GREEN / YELLOW / RED confirmations.</p>
-            <div class="pillar__specs">
+            <h3 class="depth-fg" data-i18n="plat_3_title">Tauri 2 Desktop Shell &amp; Governed CUA</h3>
+            <p class="depth-fg" data-i18n="plat_3_desc">Native macOS .dmg and Windows .msi harness holding zero local model keys (OS Keychain short-lived device token only), global CmdOrCtrl+Escape emergency kill switch, single-window allowlists, and GREEN / YELLOW / RED confirmations.</p>
+            <div class="pillar__specs depth-mid">
               <span class="tag">Tauri 2 Native</span>
               <span class="tag">Zero Local Keys</span>
               <span class="tag">Kill Hotkey</span>
@@ -395,7 +397,7 @@
 
             <div class="panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5">
               <div class="panel__copy">
-                <h3 data-i18n="panel_5_t">Read-back receipt verification across 40 Forced-RLS tables.</h3>
+                <h3 data-i18n="panel_5_t">Read-back receipt verification across 51 Forced-RLS tables.</h3>
                 <p data-i18n="panel_5_d">Workers write once inside PostgreSQL advisory-locked / SKIP LOCKED transactions, read back the ERP or SMTP receipt to verify exactly one record landed, and append an Ed25519 / AES-256-GCM entry with OpenTelemetry tracing.</p>
               </div>
               <div class="ui" data-md="skip" aria-hidden="true">
@@ -408,6 +410,119 @@
                 </ol>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="craft" id="craft" data-reveal>
+          <div class="craft__head">
+            <span class="kicker" data-i18n="craft_kicker">Interactive optical &amp; continuity studio</span>
+            <p class="craft__lead" data-i18n="craft_lead">Inspect the live WebGL2 lens refraction, fluted privacy veil, draggable cubic Bézier topology, 7×7 pixel loupe, 900px 3-plane cards, and magnetic vector lattice powering the workspace.</p>
+          </div>
+          <p id="craft-kb-help" class="sr-only" data-md="skip" data-i18n="pipe_craft_kb_help">Keyboard: press Arrow keys (hold Shift for larger steps) to move the lens or loupe; in the Bézier graph press 1 to 4 or bracket keys to pick a node and Arrow keys to reposition.</p>
+
+          <div class="craft__grid">
+            <!-- 01. True WebGL2 Liquid Glass Lens -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">01</span>
+                <span class="tag tag--cobalt">WebGL2 SDF</span>
+                <span class="mono craft__badge-inline craft__meta-readout" data-lens-readout>RGB [1.12, 1.00, 0.88]</span>
+              </div>
+              <h3 data-i18n="craft_1_t">Liquid glass capsule lens</h3>
+              <p data-i18n="craft_1_d">Rounded-capsule distance field with analytical edge gradients, 1.12 / 1.00 / 0.88 RGB dispersion, dual-direction Fresnel rim highlights, and offset shadow.</p>
+              <div class="craft__stage">
+                <canvas class="craft__canvas" data-webgl-lens role="application" aria-roledescription="interactive canvas" aria-describedby="craft-kb-help" tabindex="0" aria-label="Interactive WebGL2 liquid glass lens canvas" data-i18n-attr="aria-label:pipe_craft_1_aria"></canvas>
+              </div>
+            </article>
+
+            <!-- 02. Fluted Ribbed Glass Curtain -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">02</span>
+                <span class="tag tag--cobalt">cos(phase * 2π)</span>
+              </div>
+              <h3 data-i18n="craft_2_t">Fluted ribbed glass veil</h3>
+              <p data-i18n="craft_2_d">Fixed vertical periodicity refracting covered slices horizontally via cos(phase * 2π) with vertical soft-focus and ridge micro-glints beside sharp text.</p>
+              <div class="craft__stage craft__stage--fluted">
+                <canvas class="craft__canvas" data-webgl-fluted role="img" aria-label="Interactive fluted ribbed glass curtain" data-i18n-attr="aria-label:pipe_craft_2_aria"></canvas>
+                <div class="craft__controls">
+                  <input type="range" min="10" max="90" value="44" class="craft__slider" data-fluted-range aria-label="Adjust fluted glass curtain position" data-i18n-attr="aria-label:pipe_craft_2_slider">
+                  <span class="mono craft__badge-inline" data-fluted-readout>Curtain 44%</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 03. Elastic Node-Graph Cubic Bezier Wires -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">03</span>
+                <span class="tag tag--cobalt">Cubic Bézier</span>
+              </div>
+              <h3 data-i18n="craft_3_t">Elastic node-graph wires</h3>
+              <p data-i18n="craft_3_d">Drag any stage node freely; locked horizontal handles prevent tangent kinks at any angle while signal packets glide uniformly and fade at both ports.</p>
+              <div class="craft__stage" data-bezier-graph>
+                <canvas class="craft__canvas" role="application" aria-roledescription="interactive node graph" aria-describedby="craft-kb-help" tabindex="0" aria-label="Draggable cubic Bézier node graph" data-i18n-attr="aria-label:pipe_craft_3_aria"></canvas>
+                <button type="button" class="craft__btn mono" data-graph-reset data-i18n="pipe_craft_reset_btn">Reset layout</button>
+              </div>
+            </article>
+
+            <!-- 04. 7x7 Optical Pixel & Color Loupe -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">04</span>
+                <span class="tag tag--cobalt">7×7 Sampler</span>
+              </div>
+              <h3 data-i18n="craft_4_t">7×7 optical pixel loupe</h3>
+              <p data-i18n="craft_4_d">Inspects the 7×7 pixel grid around the pointer inside a circular magnifier with hairline grid dividers, dual black/white reticle, and live Hex capsule.</p>
+              <div class="craft__stage craft__stage--loupe" data-optical-loupe>
+                <canvas class="craft__canvas" data-loupe-source role="application" aria-roledescription="interactive magnifier" aria-describedby="craft-kb-help" tabindex="0" aria-label="Interactive 7 by 7 optical color loupe specimen" data-i18n-attr="aria-label:pipe_craft_4_aria"></canvas>
+                <div class="loupe" data-loupe-wrap aria-hidden="true">
+                  <canvas class="loupe__canvas" data-loupe-lens width="112" height="112"></canvas>
+                  <div class="loupe__hex">
+                    <i class="loupe__swatch" data-loupe-swatch></i>
+                    <span class="mono" data-loupe-hex>#1B4F9C</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 05. 3-Plane Spatial Depth Card -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">05</span>
+                <span class="tag tag--cobalt">900px 3-Plane</span>
+              </div>
+              <h3 data-i18n="craft_5_t">3-plane spatial depth card</h3>
+              <p data-i18n="craft_5_d">900px preserve-3d hierarchy lifting base plate (0px), mid geometry (34px), and foreground copy (56px) with counter-shifting mid-layer cast shadow.</p>
+              <div class="craft__stage craft__stage--depth">
+                <div class="depth-showcase card-3d" data-depth-card data-md="skip">
+                  <div class="depth-base"></div>
+                  <div class="depth-mid" aria-hidden="true">
+                    <div class="depth-mid__grid"></div>
+                    <span class="mono depth-mid__pill">Z +34px · Geometry</span>
+                  </div>
+                  <div class="depth-fg">
+                    <span class="mono depth-fg__eyebrow">Z +56px · Foreground</span>
+                    <strong>Outbox Plan Lock</strong>
+                    <span class="mono depth-fg__sub">sha256:0869be8f · 900px perspective</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 06. Magnetic Dot-Matrix Vector Field -->
+            <article class="craft__card">
+              <div class="craft__meta">
+                <span class="mono craft__num">06</span>
+                <span class="tag tag--cobalt">Gaussian Field</span>
+              </div>
+              <h3 data-i18n="craft_6_t">Magnetic dot-matrix lattice</h3>
+              <p data-i18n="craft_6_d">Uniform Canvas matrix computing Gaussian radial repulsion along unit vectors from the pointer while smoothly scaling dot radii and shifting to sky blue.</p>
+              <div class="craft__stage craft__stage--dark">
+                <canvas class="craft__canvas" data-magnetic-field="panel" role="img" aria-label="Interactive magnetic dot-matrix vector field" data-i18n-attr="aria-label:pipe_craft_6_aria"></canvas>
+                <span class="craft__badge craft__badge--dark mono">exp(-d² / 2σ²) -&gt; #38BDF8</span>
+              </div>
+            </article>
           </div>
         </div>
 
@@ -471,8 +586,8 @@
           <article class="tile" data-reveal>
             <div class="tile__copy">
               <span class="tile__n mono">03</span>
-              <h3 data-i18n="gov_3_t">40-table Forced RLS &amp; Ed25519 audit ledger</h3>
-              <p data-i18n="gov_3_d">PostgreSQL 16 ENABLE + FORCE ROW LEVEL SECURITY isolates every tenant and subject across all 40 tables, paired with append-only telemetry and encrypted HK PCPD / GDPR / PIPL audit records.</p>
+              <h3 data-i18n="gov_3_t">51-table Forced RLS &amp; Ed25519 audit ledger</h3>
+              <p data-i18n="gov_3_d">PostgreSQL 16 ENABLE + FORCE ROW LEVEL SECURITY isolates every tenant and subject across all 51 tables, paired with append-only telemetry and encrypted HK PCPD / GDPR / PIPL audit records.</p>
             </div>
             <div class="tile__vis vis-chain" aria-hidden="true" data-md="skip">
               <span class="block mono">#1041<small>RLS + sig e3a</small></span><i aria-hidden="true"></i>
@@ -691,7 +806,7 @@
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="team_kicker">Founding &amp; engineering team</p>
           <h2 class="h2" id="team-title"><span data-i18n="team_h2_a">Built by a four-member team from</span> <em data-i18n="team_h2_em">HKUST</em><span data-i18n="team_h2_b">.</span></h2>
-          <p class="section__lead" data-i18n="team_lead">We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 40-table RLS, and the HK edge stack in-house before external commercial scale-up.</p>
+          <p class="section__lead" data-i18n="team_lead">We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 51-table RLS, and the HK edge stack in-house before external commercial scale-up.</p>
         </header>
         <div class="team" data-stagger>
           <article class="member" data-reveal>
