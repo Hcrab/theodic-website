@@ -82,6 +82,7 @@
         </button>
       </div>
     </div>
+    <div class="nav__progress" data-scroll-progress aria-hidden="true"></div>
   </header>
 
   <!-- Native Popover Mobile/Tablet Navigation Drawer -->
@@ -108,28 +109,59 @@
 
   <main id="main">
 
-    <!-- ============ HERO (PURE EDITORIAL OPENING VIEWPORT) ============ -->
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <!-- ============ HERO (ARCHITECTURAL EDITORIAL OPENING VIEWPORT) ============ -->
+    <section class="hero" id="top" data-hero-scene aria-labelledby="hero-title">
       <canvas class="hero__field" data-magnetic-field="hero" aria-hidden="true"></canvas>
+      <div class="hero__ambient" aria-hidden="true"></div>
       <div class="wrap hero__inner">
         <div class="hero__copy">
-          <p class="kicker kicker--on-dark" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
+          <div class="hero__eyebrow">
+            <span class="hero__emblem" aria-hidden="true">
+              <img src="assets/img/theodic-mark-light.png" alt="" width="675" height="345">
+            </span>
+            <p class="kicker kicker--on-dark" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
+          </div>
           <h1 class="hero__title" id="hero-title">
-            <span class="line"><span data-i18n="hero_h1_1">Personal super-agent.</span></span>
-            <span class="line"><span data-i18n="hero_h1_2">Governed ERP harness.</span></span>
-            <span class="line line--accent"><span data-i18n="hero_h1_3">Approved before action.</span></span>
+            <span class="line"><span data-i18n="hero_h1_1">Personal super-agent</span></span>
+            <span class="line"><span data-i18n="hero_h1_2">Governed ERP harness</span></span>
+            <span class="line line--accent"><span data-i18n="hero_h1_3">Approved before action</span></span>
           </h1>
           <p class="hero__lead" data-i18n="hero_lead">Theodic pairs a personal AI workspace, editable long-term memory, and 8 enterprise IM channels on top with a deterministic governance harness underneath. Routine extraction, Office parsing, and calculations clear locally; exceptions, external emails, and ERP writes wait for human sign-off.</p>
+          <a class="hero__scroll" href="#overview" data-md="skip" aria-label="Scroll to explore architecture" data-i18n-attr="aria-label:nav_scroll_aria">
+            <span class="hero__scroll-line" aria-hidden="true"></span>
+            <span class="hero__scroll-label mono" data-i18n="nav_scroll_hint">Scroll to explore</span>
+          </a>
         </div>
-        <a class="hero__scroll" href="#overview" data-md="skip" aria-label="Scroll to explore architecture" data-i18n-attr="aria-label:nav_scroll_aria">
-          <span class="hero__scroll-label mono" data-i18n="nav_scroll_hint">Scroll to explore</span>
-          <span class="hero__scroll-line" aria-hidden="true"></span>
-        </a>
+
+        <figure class="hero__portal card-3d" data-tilt data-hero-portal data-md="skip" aria-hidden="true">
+          <div class="hero__portal-halo"></div>
+          <div class="hero__portal-frame">
+            <div class="hero__portal-aperture">
+              <img
+                class="hero__portal-img"
+                src="assets/img/harbour-arch.jpg"
+                alt=""
+                width="1024"
+                height="576"
+                decoding="async"
+                fetchpriority="high"
+              >
+              <div class="hero__portal-veil"></div>
+            </div>
+            <div class="hero__portal-keystone">
+              <img src="assets/img/theodic-mark-light.png" alt="" width="675" height="345">
+            </div>
+            <figcaption class="hero__portal-plate mono">
+              <span>THEODIC · ARCH HARNESS</span>
+              <span>22.2855° N · 114.1577° E</span>
+            </figcaption>
+          </div>
+        </figure>
       </div>
     </section>
 
     <!-- ============ SCROLL-REVEALED ARCHITECTURE STAGE ============ -->
-    <section class="overview" id="overview" aria-label="Workflow architecture overview" data-i18n-attr="aria-label:nav_overview_aria">
+    <section class="overview" id="overview" data-scroll-section aria-label="Workflow architecture overview" data-i18n-attr="aria-label:nav_overview_aria">
       <div class="wrap overview__inner">
         <div class="overview__bar" data-reveal>
           <div class="hero__actions">
@@ -221,11 +253,11 @@
     </section>
 
     <!-- ============ PROBLEM ============ -->
-    <section class="section" id="problem" aria-labelledby="problem-title">
+    <section class="section" id="problem" data-scroll-section aria-labelledby="problem-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="prob_kicker">The operational gap</p>
-          <h2 class="h2" id="problem-title"><span data-i18n="prob_h2_a">Every thread is stitched by hand, and plain AI is</span> <em data-i18n="prob_h2_em">too risky</em> <span data-i18n="prob_h2_b">for real books.</span></h2>
+          <h2 class="h2" id="problem-title"><span data-i18n="prob_h2_a">Every thread is stitched by hand, and plain AI is</span> <em data-i18n="prob_h2_em">too risky</em> <span data-i18n="prob_h2_b">for real books</span></h2>
           <p class="section__lead" data-i18n="prob_lead">Across Hong Kong's 92,307 trading and logistics SMEs, 94.0% of mid-sized teams still lack full ERP integration, leaving clerks at HK$21,226 a month copying between chat threads, scanned PDFs, and spreadsheets.</p>
         </header>
 
@@ -267,11 +299,11 @@
     </section>
 
     <!-- ============ PLATFORM ARCHITECTURE (3 PILLARS) ============ -->
-    <section class="section section--linen" id="platform" aria-labelledby="plat-title">
+    <section class="section section--linen" id="platform" data-scroll-section aria-labelledby="plat-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="plat_kicker">Platform architecture</p>
-          <h2 class="h2" id="plat-title"><span data-i18n="plat_h2_a">Daily agility on top,</span> <em data-i18n="plat_h2_em">enforced</em> <span data-i18n="plat_h2_b">controls underneath.</span></h2>
+          <h2 class="h2" id="plat-title"><span data-i18n="plat_h2_a">Daily agility on top,</span> <em data-i18n="plat_h2_em">enforced</em> <span data-i18n="plat_h2_b">controls underneath</span></h2>
           <p class="section__lead" data-i18n="plat_lead">Built across 49 Python backend modules and 134 TypeScript interface files: everything employees expect from a modern assistant, backed by deterministic enterprise guardrails.</p>
         </header>
 
@@ -322,11 +354,11 @@
     </section>
 
     <!-- ============ HOW IT WORKS (5-STAGE PIPELINE) ============ -->
-    <section class="section" id="how" aria-labelledby="how-title">
+    <section class="section" id="how" data-scroll-section aria-labelledby="how-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="how_kicker">How a turn executes</p>
-          <h2 class="h2" id="how-title"><span data-i18n="how_h2_a">Five deterministic stages from</span> <em data-i18n="how_h2_em">intake</em> <span data-i18n="how_h2_b">to verified receipt.</span></h2>
+          <h2 class="h2" id="how-title"><span data-i18n="how_h2_a">Five deterministic stages from</span> <em data-i18n="how_h2_em">intake</em> <span data-i18n="how_h2_b">to verified receipt</span></h2>
           <p class="section__lead" data-i18n="how_lead">Every turn passes through deterministic intake, FinOps caching, boundary &amp; policy gating, digest locking, and post-write verification—keeping token overhead low while never letting unverified actions touch your books.</p>
         </header>
 
@@ -346,12 +378,12 @@
             <button type="button" role="tab" class="step" id="tab-5" aria-controls="panel-5"><span class="step__node"></span><span class="step__n mono">05</span><span class="step__name" data-i18n="tab_5_name">Read-Back &amp; RLS</span></button>
           </div>
 
-          <p id="optical-kb-help" class="sr-only" data-md="skip" data-i18n="pipe_craft_kb_help">Keyboard: press Arrow keys (hold Shift for larger steps) to move the inspection lens or magnifier; in the connector topology press 1 to 5 or bracket keys to pick a node and Arrow keys to reposition.</p>
+          <p id="optical-kb-help" class="sr-only" data-md="skip" data-i18n="pipe_craft_kb_help">Keyboard: press Arrow keys (hold Shift for larger steps) to move the inspection lens or magnifier; on the privacy curtain press ArrowLeft/ArrowRight or Home/End to sweep 0% to 100%; in the connector topology press 1 to 5 or bracket keys to pick a node and Arrow keys to reposition.</p>
 
           <div class="pipeline__panels">
             <div class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1">
               <div class="panel__copy">
-                <h3 data-i18n="panel_1_t">Every file, sheet, and message is hashed before anything runs.</h3>
+                <h3 data-i18n="panel_1_t">Every file, sheet, and message is hashed before anything runs</h3>
                 <p data-i18n="panel_1_d">Theodic records a SHA-256 fingerprint plus page pixel coordinates, spreadsheet cells, or channel metadata for incoming POs, Office files, and IM webhooks so every figure traces back to its exact source.</p>
               </div>
               <div class="ui ui--specimen" data-md="skip">
@@ -373,7 +405,7 @@
 
             <div class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2">
               <div class="panel__copy">
-                <h3 data-i18n="panel_2_t">Deterministic local checks and L1 cache before calling heavier models.</h3>
+                <h3 data-i18n="panel_2_t">Deterministic local checks and L1 cache before calling heavier models</h3>
                 <p data-i18n="panel_2_d">A &lt;2 ms EffortRouter handles zero-cost / commands and memory captures locally, checks the L1 response cache (49.75x speedup), clears routine OCR on CPU, and runs pure httpx multi-provider failover (deepseek-flash / deepseek-v4-pro) with byte-invariant KV prefixes.</p>
               </div>
               <div class="ui" data-md="skip" aria-hidden="true">
@@ -389,7 +421,7 @@
 
             <div class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3">
               <div class="panel__copy">
-                <h3 data-i18n="panel_3_t">Work-boundary firewall and non-self-approval review queue.</h3>
+                <h3 data-i18n="panel_3_t">Work-boundary firewall and non-self-approval review queue</h3>
                 <p data-i18n="panel_3_d">Off-topic automation triggers deterministic L1 nudge / L2 deny / L3 redacted PDPO escalation (99.25% accuracy), while business write proposals enforce strict separation of duties—submitters can never approve their own records.</p>
               </div>
               <div class="ui" data-md="skip" aria-hidden="true">
@@ -402,7 +434,7 @@
 
             <div class="panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4">
               <div class="panel__copy">
-                <h3 data-i18n="panel_4_t">SHA-256 digest locks and Reserve-First Outbox stop duplicate sends.</h3>
+                <h3 data-i18n="panel_4_t">SHA-256 digest locks and Reserve-First Outbox stop duplicate sends</h3>
                 <p data-i18n="panel_4_d">Every approval signs the exact JSON payload hash (plan_digest, 900 s TTL). Any post-approval edit invalidates execution, while aios_external_action_outbox guards ERP writes, SMTP emails, and Zoom bookings against retry duplicates.</p>
               </div>
               <div class="ui ui--specimen" data-md="skip">
@@ -416,7 +448,7 @@
 
             <div class="panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5">
               <div class="panel__copy">
-                <h3 data-i18n="panel_5_t">Read-back receipt verification across 51 Forced-RLS tables.</h3>
+                <h3 data-i18n="panel_5_t">Read-back receipt verification across 51 Forced-RLS tables</h3>
                 <p data-i18n="panel_5_d">Workers write once inside PostgreSQL advisory-locked / SKIP LOCKED transactions, read back the ERP or SMTP receipt to verify exactly one record landed, and append an Ed25519 / AES-256-GCM entry with OpenTelemetry tracing.</p>
               </div>
               <div class="ui" data-md="skip" aria-hidden="true">
@@ -437,13 +469,13 @@
     </section>
 
     <!-- ============ SAFETY BOUNDARY (OBSIDIAN BAND) ============ -->
-    <section class="band" aria-labelledby="band-title">
+    <section class="band" data-scroll-section aria-labelledby="band-title">
       <canvas class="band__field" data-magnetic-field="band" aria-hidden="true"></canvas>
       <div class="wrap band__inner">
         <p class="kicker kicker--on-dark" data-i18n="band_kicker">The non-negotiable safety boundary</p>
         <h2 class="band__title" id="band-title" data-reveal>
-          <span class="line"><span data-i18n="band_h2_1">Drafts &amp; gated tools only.</span></span>
-          <span class="line line--accent"><span data-i18n="band_h2_2">Sealed SOUL.md &amp; human approval.</span></span>
+          <span class="line"><span data-i18n="band_h2_1">Drafts &amp; gated tools only</span></span>
+          <span class="line line--accent"><span data-i18n="band_h2_2">Sealed SOUL.md &amp; human approval</span></span>
         </h2>
         <div class="band__cols" data-stagger>
           <div data-reveal><span class="mono">01</span><p data-i18n="band_1">System identity and safety boundaries live in a maintainer-sealed SOUL.md. Even tenant admins and prompts receive 403 SYSTEM_POLICY_IMMUTABLE if attempting edits.</p></div>
@@ -454,21 +486,21 @@
     </section>
 
     <!-- ============ GOVERNANCE 2x2 ============ -->
-    <section class="section section--linen" id="governance" aria-labelledby="gov-title">
+    <section class="section section--linen" id="governance" data-scroll-section aria-labelledby="gov-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="gov_kicker">Governance &amp; engineering proof</p>
-          <h2 class="h2" id="gov-title"><span data-i18n="gov_h2_a">Built for regulated teams that need</span> <em data-i18n="gov_h2_em">provable</em> <span data-i18n="gov_h2_b">control.</span></h2>
+          <h2 class="h2" id="gov-title"><span data-i18n="gov_h2_a">Built for regulated teams that need</span> <em data-i18n="gov_h2_em">provable</em> <span data-i18n="gov_h2_b">control</span></h2>
         </header>
 
         <div class="bento" data-stagger>
-          <article class="tile" data-reveal>
-            <div class="tile__copy">
+          <article class="tile card-3d" data-tilt data-depth-card data-reveal>
+            <div class="tile__copy depth-fg">
               <span class="tile__n mono">01</span>
               <h3 data-i18n="gov_1_t">Zero migration &amp; pure-httpx FinOps routing</h3>
               <p data-i18n="gov_1_d">Runs beside Xero, ABSS, Odoo, ERPNext, and Excel via API or CSV. Direct httpx + pydantic adapters remove litellm supply-chain risk while enforcing tenant region locks and soft-budget Flash step-down.</p>
             </div>
-            <div class="tile__vis tile__vis--interactive" data-bezier-graph="connectors" data-md="skip">
+            <div class="tile__vis tile__vis--interactive depth-mid" data-bezier-graph="connectors" data-md="skip">
               <canvas class="optical-canvas" role="application" aria-roledescription="interactive connector topology" aria-describedby="optical-kb-help" tabindex="0" aria-label="Interactive ERP and channel connector topology" data-i18n-attr="aria-label:pipe_craft_3_aria"></canvas>
               <div class="graph-controls">
                 <button type="button" class="optical-reset mono" data-graph-reset data-i18n="pipe_craft_reset_btn">Reset layout</button>
@@ -476,18 +508,14 @@
             </div>
           </article>
 
-          <article class="tile" data-reveal>
-            <div class="tile__copy">
+          <article class="tile card-3d" data-tilt data-depth-card data-reveal>
+            <div class="tile__copy depth-fg">
               <span class="tile__n mono">02</span>
               <h3 data-i18n="gov_2_t">44/44 anti-poisoning &amp; work-boundary defense</h3>
               <p data-i18n="gov_2_d">Blocks hidden instructions inside vendor documents, .env/.ssh path escapes, secret leakage, and MEMORY.md poisoning before prompts assemble—verified at 100% block recall (44/44) with zero false positives.</p>
             </div>
-            <div class="tile__vis tile__vis--fluted" data-md="skip">
-              <canvas class="optical-canvas" data-webgl-fluted role="application" aria-roledescription="interactive privacy curtain" aria-describedby="optical-kb-help" tabindex="0" aria-label="Interactive privacy boundary shield" data-i18n-attr="aria-label:pipe_craft_2_aria"></canvas>
-              <div class="fluted-controls">
-                <input type="range" min="12" max="88" value="46" class="fluted-controls__slider" data-fluted-range aria-label="Adjust privacy shield curtain position" data-i18n-attr="aria-label:pipe_craft_2_slider">
-                <span class="mono fluted-controls__readout" data-fluted-readout>46%</span>
-              </div>
+            <div class="tile__vis tile__vis--fluted depth-mid" data-md="skip">
+              <canvas class="optical-canvas" data-webgl-fluted role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="54" aria-valuetext="54%" aria-describedby="optical-kb-help" tabindex="0" aria-label="Interactive privacy boundary shield" data-i18n-attr="aria-label:pipe_craft_2_aria"></canvas>
             </div>
           </article>
 
@@ -520,11 +548,11 @@
     </section>
 
     <!-- ============ PERMISSIONS ============ -->
-    <section class="section" id="permissions" aria-labelledby="perm-title">
+    <section class="section" id="permissions" data-scroll-section aria-labelledby="perm-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="perm_kicker">Role &amp; warehouse access control</p>
-          <h2 class="h2" id="perm-title"><span data-i18n="perm_h2_a">Every seat sees and executes</span> <em data-i18n="perm_h2_em">only</em> <span data-i18n="perm_h2_b">what its role allows.</span></h2>
+          <h2 class="h2" id="perm-title"><span data-i18n="perm_h2_a">Every seat sees and executes</span> <em data-i18n="perm_h2_em">only</em> <span data-i18n="perm_h2_b">what its role allows</span></h2>
           <p class="section__lead" data-i18n="perm_lead">Multi-warehouse RBAC, PostgreSQL Forced RLS, and optional OPA policy gates govern orders, external sends, memory, and provider residency—with instant 403 ACCESS_CHANGED enforcement.</p>
         </header>
 
@@ -595,7 +623,7 @@
     </section>
 
     <!-- ============ VERIFIED OUTCOMES ============ -->
-    <section class="section section--dark outcomes" aria-label="Verified benchmarks and engineering outcomes" data-i18n-attr="aria-label:outcomes_aria">
+    <section class="section section--dark outcomes" data-scroll-section aria-label="Verified benchmarks and engineering outcomes" data-i18n-attr="aria-label:outcomes_aria">
       <canvas class="band__field" data-magnetic-field="outcomes" aria-hidden="true"></canvas>
       <div class="wrap outcomes__inner">
         <div class="metrics" data-stagger>
@@ -624,11 +652,11 @@
     </section>
 
     <!-- ============ PRICING & DEPLOYMENT ============ -->
-    <section class="section" id="pricing" aria-labelledby="pricing-title">
+    <section class="section" id="pricing" data-scroll-section aria-labelledby="pricing-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="price_kicker">Pricing &amp; deployment tiers</p>
-          <h2 class="h2" id="pricing-title"><span data-i18n="price_h2_a">Start small on POs, or deploy</span> <em data-i18n="price_h2_em">full AIOS</em> <span data-i18n="price_h2_b">across every seat.</span></h2>
+          <h2 class="h2" id="pricing-title"><span data-i18n="price_h2_a">Start small on POs, or deploy</span> <em data-i18n="price_h2_em">full AIOS</em> <span data-i18n="price_h2_b">across every seat</span></h2>
           <p class="section__lead" data-i18n="price_lead">Every tier runs seamlessly with your existing ERP—either billed via predictable 5h/7d workspace pools with automatic low-cost Flash continuity, BYOK enterprise keys, or turnkey on-premise hardware.</p>
         </header>
 
@@ -695,11 +723,11 @@
     </section>
 
     <!-- ============ VALUES ============ -->
-    <section class="section section--linen" aria-labelledby="values-title">
+    <section class="section section--linen" data-scroll-section aria-labelledby="values-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="val_kicker">Operating principles</p>
-          <h2 class="h2" id="values-title"><span data-i18n="val_h2_a">Practical intelligence that keeps staff</span> <em data-i18n="val_h2_em">in charge</em><span data-i18n="val_h2_b">.</span></h2>
+          <h2 class="h2" id="values-title"><span data-i18n="val_h2_a">Practical intelligence that keeps staff</span> <em data-i18n="val_h2_em">in charge</em><span data-i18n="val_h2_b"></span></h2>
         </header>
         <div class="values" data-stagger>
           <div data-reveal><h3 data-i18n="val_1_t">Better work for clerks</h3><p data-i18n="val_1_d">Zero repetitive data re-entry on clean paperwork so experienced staff focus on supplier negotiations, pricing disputes, and customer care.</p></div>
@@ -710,11 +738,11 @@
     </section>
 
     <!-- ============ TEAM ============ -->
-    <section class="section" id="team" aria-labelledby="team-title">
+    <section class="section" id="team" data-scroll-section aria-labelledby="team-title">
       <div class="wrap">
         <header class="section__head" data-reveal>
           <p class="kicker" data-i18n="team_kicker">Founding &amp; engineering team</p>
-          <h2 class="h2" id="team-title"><span data-i18n="team_h2_a">Built by a four-member team from</span> <em data-i18n="team_h2_em">HKUST</em><span data-i18n="team_h2_b">.</span></h2>
+          <h2 class="h2" id="team-title"><span data-i18n="team_h2_a">Built by a four-member team from</span> <em data-i18n="team_h2_em">HKUST</em><span data-i18n="team_h2_b"></span></h2>
           <p class="section__lead" data-i18n="team_lead">We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 51-table RLS, and the HK edge stack in-house before external commercial scale-up.</p>
         </header>
         <div class="team" data-stagger>
@@ -751,10 +779,10 @@
     </section>
 
     <!-- ============ CONTACT CTA ============ -->
-    <section class="cta" id="contact" aria-labelledby="cta-title">
+    <section class="cta" id="contact" data-scroll-section aria-labelledby="cta-title">
       <div class="wrap cta__inner" data-reveal>
         <img class="cta__mark" src="assets/img/theodic-mark-dark.png" alt="" width="675" height="345" aria-hidden="true">
-        <h2 class="cta__title" id="cta-title"><span data-i18n="cta_h2_a">Test Theodic on your own</span> <em data-i18n="cta_h2_em">workflow</em><span data-i18n="cta_h2_b">.</span></h2>
+        <h2 class="cta__title" id="cta-title"><span data-i18n="cta_h2_a">Test Theodic on your own</span> <em data-i18n="cta_h2_em">workflow</em><span data-i18n="cta_h2_b"></span></h2>
         <p class="cta__lead" data-i18n="cta_lead">Start with a workflow diagnosis or explore the live Hong Kong sandbox behind our Cloudflare Workers VPC gate. We map how orders, emails, and approvals move across your team today.</p>
         <div class="cta__actions">
           <a class="btn btn--dark" href="mailto:hello@theodic.com?subject=Workflow%20diagnosis"><span data-i18n="cta_btn_mail">Book a workflow diagnosis</span> <svg class="btn__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>

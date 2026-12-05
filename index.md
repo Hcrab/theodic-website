@@ -31,7 +31,7 @@ Contact: [hello@theodic.com](mailto:hello@theodic.com)
 
 ## The operational gap
 
-### Every thread is stitched by hand, and plain AI is too risky for real books.
+### Every thread is stitched by hand, and plain AI is too risky for real books
 
 Across Hong Kong's 92,307 trading and logistics SMEs, 94.0% of mid-sized teams still lack full ERP integration, leaving clerks at HK$21,226 a month copying between chat threads, scanned PDFs, and spreadsheets.
 
@@ -46,7 +46,7 @@ Theodic gives every employee a personal AI workspace while enforcing non-bypassa
 
 ## Platform architecture
 
-### Daily agility on top, enforced controls underneath.
+### Daily agility on top, enforced controls underneath
 
 Built across 49 Python backend modules and 134 TypeScript interface files: everything employees expect from a modern assistant, backed by deterministic enterprise guardrails.
 
@@ -56,7 +56,7 @@ Built across 49 Python backend modules and 134 TypeScript interface files: every
 
 ## How a turn executes
 
-### Five deterministic stages from intake to verified receipt.
+### Five deterministic stages from intake to verified receipt
 
 Every turn passes through deterministic intake, FinOps caching, boundary & policy gating, digest locking, and post-write verification—keeping token overhead low while never letting unverified actions touch your books.
 
@@ -70,7 +70,7 @@ Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zo
 
 ## The non-negotiable safety boundary
 
-### Drafts & gated tools only. Sealed SOUL.md & human approval.
+### Drafts & gated tools only. Sealed SOUL.md & human approval
 
 1. System identity and safety boundaries live in a maintainer-sealed SOUL.md. Even tenant admins and prompts receive 403 SYSTEM_POLICY_IMMUTABLE if attempting edits.
 2. Nothing touches your live ERP, external email recipients, or desktop GUI actions (RED tier) without an explicit sign-off from someone other than the submitter.
@@ -78,7 +78,7 @@ Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zo
 
 ## Governance & engineering proof
 
-### Built for regulated teams that need provable control.
+### Built for regulated teams that need provable control
 
 1. **Zero migration & pure-httpx FinOps routing.** Runs beside Xero, ABSS, Odoo, ERPNext, and Excel via API or CSV. Direct httpx + pydantic adapters remove litellm supply-chain risk while enforcing tenant region locks and soft-budget Flash step-down.
 2. **44/44 anti-poisoning & work-boundary defense.** Blocks hidden instructions inside vendor documents, .env/.ssh path escapes, secret leakage, and MEMORY.md poisoning before prompts assemble—verified at 100% block recall (44/44) with zero false positives.
@@ -87,7 +87,7 @@ Supports sales & purchase orders, shipment updates, SMTP customer follow-ups, Zo
 
 ## Role & warehouse access control
 
-### Every seat sees and executes only what its role allows.
+### Every seat sees and executes only what its role allows
 
 Multi-warehouse RBAC, PostgreSQL Forced RLS, and optional OPA policy gates govern orders, external sends, memory, and provider residency—with instant 403 ACCESS_CHANGED enforcement.
 
@@ -115,7 +115,7 @@ Default separation-of-duties matrix. Roles, warehouses, and escalation paths are
 
 ## Pricing & deployment tiers
 
-### Start small on POs, or deploy full AIOS across every seat.
+### Start small on POs, or deploy full AIOS across every seat
 
 Every tier runs seamlessly with your existing ERP—either billed via predictable 5h/7d workspace pools with automatic low-cost Flash continuity, BYOK enterprise keys, or turnkey on-premise hardware.
 
@@ -145,7 +145,7 @@ All prices in Hong Kong dollars (HKD). Staged one-time onboarding totals HK$54,0
 
 ## Operating principles
 
-### Practical intelligence that keeps staff in charge.
+### Practical intelligence that keeps staff in charge
 
 - **Better work for clerks.** Zero repetitive data re-entry on clean paperwork so experienced staff focus on supplier negotiations, pricing disputes, and customer care.
 - **Open verification & SME clinics.** Publicly inspectable governance design, HK PCPD-aligned controls, and hands-on workflow clinics tailored for Hong Kong trading houses.
@@ -153,7 +153,7 @@ All prices in Hong Kong dollars (HKD). Staged one-time onboarding totals HK$54,0
 
 ## Founding & engineering team
 
-### Built by a four-member team from HKUST.
+### Built by a four-member team from HKUST
 
 We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 51-table RLS, and the HK edge stack in-house before external commercial scale-up.
 
@@ -164,7 +164,7 @@ We engineered all 49 Python modules, 134 TypeScript interface files, PostgreSQL 
 
 ## Contact
 
-### Test Theodic on your own workflow.
+### Test Theodic on your own workflow
 
 Start with a workflow diagnosis or explore the live Hong Kong sandbox behind our Cloudflare Workers VPC gate. We map how orders, emails, and approvals move across your team today.
 
