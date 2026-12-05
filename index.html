@@ -6,7 +6,7 @@
   <meta name="text-scale" content="scale">
   <title>Theodic — Personal AI Super-Agent &amp; Governed Enterprise Harness</title>
   <meta name="description" content="Theodic pairs an editable long-term memory workspace and 8-channel personal super-agent with a deterministic ERP, Office, email, and Desktop CUA governance harness for Hong Kong SMEs.">
-  <meta name="theme-color" content="#111110">
+  <meta name="theme-color" content="#F2EBE3">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Theodic">
@@ -27,6 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="preload" as="image" href="assets/img/harbour-arch.jpg" fetchpriority="high">
 
   <script type="application/ld+json">
   {
@@ -54,10 +55,11 @@
   <div class="nav-sentinel" data-nav-sentinel aria-hidden="true"></div>
 
   <!-- ============ NAVIGATION ============ -->
-  <header class="nav" data-nav>
+  <header class="nav" data-nav data-nav-theme="hero">
     <div class="wrap nav__inner">
       <a class="nav__brand" href="#top" aria-label="Theodic home" data-i18n-attr="aria-label:brand_home_aria">
-        <img class="nav__logo" src="assets/img/theodic-logo-light.png" alt="Theodic" width="2157" height="345">
+        <img class="nav__logo nav__logo--ink" src="assets/img/theodic-logo-dark.png" alt="Theodic" width="2157" height="345">
+        <img class="nav__logo nav__logo--light" src="assets/img/theodic-logo-light.png" alt="" width="2157" height="345" aria-hidden="true">
       </a>
 
       <nav class="nav__links" data-glass-track="nav" aria-label="Primary" data-i18n-attr="aria-label:nav_aria">
@@ -88,7 +90,7 @@
   <!-- Native Popover Mobile/Tablet Navigation Drawer -->
   <nav id="mobile-nav" class="mobile-drawer" popover aria-label="Mobile navigation" data-i18n-attr="aria-label:mobile_nav_aria">
     <div class="mobile-drawer__head">
-      <img class="nav__logo" src="assets/img/theodic-logo-light.png" alt="Theodic" width="2157" height="345">
+      <img class="mobile-drawer__logo" src="assets/img/theodic-logo-light.png" alt="Theodic" width="2157" height="345">
       <button type="button" class="mobile-drawer__close" popovertarget="mobile-nav" popovertargetaction="hide" aria-label="Close menu" data-i18n-attr="aria-label:menu_close_aria">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
@@ -109,55 +111,38 @@
 
   <main id="main">
 
-    <!-- ============ HERO (ARCHITECTURAL EDITORIAL OPENING VIEWPORT) ============ -->
+    <!-- ============ HERO STAGE (pinned architectural atelier + Overview rising over it) ============ -->
+    <div class="hero-stage" data-hero-stage>
     <section class="hero" id="top" data-hero-scene aria-labelledby="hero-title">
-      <canvas class="hero__field" data-magnetic-field="hero" aria-hidden="true"></canvas>
-      <div class="hero__ambient" aria-hidden="true"></div>
+      <!-- Full-bleed architectural canvas: the arch itself is the only brand echo (no logo stickers) -->
+      <div class="hero__media" aria-hidden="true">
+        <div class="hero__plate">
+          <div class="hero__drift">
+            <img class="hero__img" src="assets/img/harbour-arch.jpg" alt="" width="1600" height="900" fetchpriority="high">
+            <span class="hero__glint"></span>
+            <span class="hero__sheen"></span>
+          </div>
+        </div>
+        <div class="hero__veil"></div>
+        <div class="hero__dusk"></div>
+      </div>
+
       <div class="wrap hero__inner">
         <div class="hero__copy">
-          <div class="hero__eyebrow">
-            <span class="hero__emblem" aria-hidden="true">
-              <img src="assets/img/theodic-mark-light.png" alt="" width="675" height="345">
-            </span>
-            <p class="kicker kicker--on-dark" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
-          </div>
+          <p class="kicker hero__kicker" data-i18n="hero_kicker">Hong Kong SME AI Operating System</p>
           <h1 class="hero__title" id="hero-title">
             <span class="line"><span data-i18n="hero_h1_1">Personal super-agent</span></span>
             <span class="line"><span data-i18n="hero_h1_2">Governed ERP harness</span></span>
             <span class="line line--accent"><span data-i18n="hero_h1_3">Approved before action</span></span>
           </h1>
           <p class="hero__lead" data-i18n="hero_lead">Theodic pairs a personal AI workspace, editable long-term memory, and 8 enterprise IM channels on top with a deterministic governance harness underneath. Routine extraction, Office parsing, and calculations clear locally; exceptions, external emails, and ERP writes wait for human sign-off.</p>
-          <a class="hero__scroll" href="#overview" data-md="skip" aria-label="Scroll to explore architecture" data-i18n-attr="aria-label:nav_scroll_aria">
-            <span class="hero__scroll-line" aria-hidden="true"></span>
-            <span class="hero__scroll-label mono" data-i18n="nav_scroll_hint">Scroll to explore</span>
-          </a>
         </div>
-
-        <figure class="hero__portal card-3d" data-tilt data-hero-portal data-md="skip" aria-hidden="true">
-          <div class="hero__portal-halo"></div>
-          <div class="hero__portal-frame">
-            <div class="hero__portal-aperture">
-              <img
-                class="hero__portal-img"
-                src="assets/img/harbour-arch.jpg"
-                alt=""
-                width="1024"
-                height="576"
-                decoding="async"
-                fetchpriority="high"
-              >
-              <div class="hero__portal-veil"></div>
-            </div>
-            <div class="hero__portal-keystone">
-              <img src="assets/img/theodic-mark-light.png" alt="" width="675" height="345">
-            </div>
-            <figcaption class="hero__portal-plate mono">
-              <span>THEODIC · ARCH HARNESS</span>
-              <span>22.2855° N · 114.1577° E</span>
-            </figcaption>
-          </div>
-        </figure>
       </div>
+
+      <a class="hero__scroll" href="#overview" data-md="skip" aria-label="Scroll to explore architecture" data-i18n-attr="aria-label:nav_scroll_aria">
+        <span class="hero__scroll-line" aria-hidden="true"></span>
+        <span class="hero__scroll-label mono" data-i18n="nav_scroll_hint">Scroll to explore</span>
+      </a>
     </section>
 
     <!-- ============ SCROLL-REVEALED ARCHITECTURE STAGE ============ -->
@@ -233,6 +218,7 @@
         </div>
       </div>
     </section>
+    </div><!-- /.hero-stage -->
 
     <!-- ============ INTEGRATIONS & CHANNELS STRIP ============ -->
     <section class="strip" aria-label="Connected systems and channels" data-strip>

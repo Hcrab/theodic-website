@@ -1,6 +1,6 @@
 # Theodic
 
-> Personal super-agent. Governed ERP harness. Approved before action.
+> Personal super-agent · Governed ERP harness · Approved before action
 
 **Hong Kong SME AI Operating System.** Theodic pairs a personal AI workspace, editable long-term memory, and 8 enterprise IM channels on top with a deterministic governance harness underneath. Routine extraction, Office parsing, and calculations clear locally; exceptions, external emails, and ERP writes wait for human sign-off.
 

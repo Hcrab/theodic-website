@@ -37,6 +37,19 @@
     });
   }
 
+  // 2b. "#top" links: the hero is position:sticky inside its stage, so native fragment
+  // scrolling would target its stuck box instead of the page origin. Scroll to 0 explicitly.
+  document.querySelectorAll('a[href="#top"]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: motionQuery.matches ? 'auto' : 'smooth' });
+      if (window.location.hash && window.location.hash !== '#top') {
+        try { history.pushState(null, '', '#top'); } catch (_) {}
+      }
+    });
+  });
+
   // 3. Stagger index setup
   document.querySelectorAll('[data-stagger]').forEach((group) => {
     group.querySelectorAll(':scope > [data-reveal]').forEach((el, i) => {
