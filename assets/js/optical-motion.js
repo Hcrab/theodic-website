@@ -51,9 +51,22 @@
      ========================================================================= */
   var fontRedrawCallbacks = [];
   var reducedMotionCallbacks = [];
+  var transparencyCallbacks = [];
   var activeMap = {};
   var motionStats = { activeLoops: 0, webgl2Contexts: 0, activeNames: [] };
   window.__THEODIC_MOTION__ = motionStats;
+
+  function notifyTransparencyChange() {
+    for (var i = 0; i < transparencyCallbacks.length; i++) {
+      transparencyCallbacks[i]();
+    }
+  }
+  if (reducedTransparencyQuery && typeof reducedTransparencyQuery.addEventListener === "function") {
+    reducedTransparencyQuery.addEventListener("change", notifyTransparencyChange);
+  }
+  if (moreContrastQuery && typeof moreContrastQuery.addEventListener === "function") {
+    moreContrastQuery.addEventListener("change", notifyTransparencyChange);
+  }
 
   function setLoopActive(name, on) {
     if (on) activeMap[name] = true;
@@ -892,11 +905,14 @@
     "  refrCol = refrCol * (1.0 - fluteShade) + vec3(0.84, 0.91, 1.0) * ridgeGlint;\n" +
     "\n" +
     "  float veilBlend = smoothstep(splitPx - 2.2 * u_dpr, splitPx + 0.6 * u_dpr, px);\n" +
+    "  if (u_split <= 0.002) veilBlend = 1.0;\n" +
+    "  if (u_split >= 0.998) veilBlend = 0.0;\n" +
     "  vec3 sharpCol = texture(u_tex, v_uv).rgb;\n" +
     "  vec3 col = mix(sharpCol, refrCol, veilBlend);\n" +
     "\n" +
-    "  // Crisp metallic glass edge divider line at curtain boundary\n" +
-    "  float divider = 1.0 - smoothstep(0.0, 2.2 * u_dpr, abs(px - splitPx));\n" +
+    "  // Crisp metallic glass edge divider line at curtain boundary (hidden at full 0% / 100% sweep)\n" +
+    "  float edgeVis = smoothstep(0.002, 0.015, u_split) * (1.0 - smoothstep(0.985, 0.998, u_split));\n" +
+    "  float divider = (1.0 - smoothstep(0.0, 2.2 * u_dpr, abs(px - splitPx))) * edgeVis;\n" +
     "  col = mix(col, vec3(0.49, 0.76, 1.0), divider * 0.85);\n" +
     "  fragColor = vec4(col, 1.0);\n" +
     "}\n";
@@ -906,12 +922,6 @@
     var dispCtx = canvas.getContext("2d");
     if (!dispCtx) return null;
 
-    var rangeInput = canvas.parentElement
-      ? canvas.parentElement.querySelector("[data-fluted-range]")
-      : null;
-    var readoutEl = canvas.parentElement
-      ? canvas.parentElement.querySelector("[data-fluted-readout]")
-      : null;
     var bgCanvas = document.createElement("canvas");
 
     var engine = getSharedWebGL2();
@@ -944,23 +954,20 @@
     var cachedRect = null;
     var lastReadout = "";
 
-    function formatCurtainLabel(pct) {
+    function formatCurtainAria(veilPct) {
       var lang = getLang();
-      if (lang === "zh-HK") return "簾幕 " + pct + "%";
-      if (lang === "zh-CN") return "帘幕 " + pct + "%";
-      return "Curtain " + pct + "%";
+      if (lang === "zh-HK") return "私隱簾幕遮罩 " + veilPct + "%";
+      if (lang === "zh-CN") return "隐私帘幕遮罩 " + veilPct + "%";
+      return "Privacy curtain " + veilPct + "% covered";
     }
 
     function updateReadout() {
-      if (readoutEl) {
-        var txt = formatCurtainLabel(Math.round(curSplit * 100));
-        if (txt !== lastReadout) {
-          lastReadout = txt;
-          readoutEl.textContent = txt;
-        }
-      }
-      if (rangeInput && document.activeElement !== rangeInput) {
-        rangeInput.value = String(Math.round(targetSplit * 100));
+      var veilPct = clamp(Math.round((1 - curSplit) * 100), 0, 100);
+      var valStr = String(veilPct);
+      if (valStr !== lastReadout) {
+        lastReadout = valStr;
+        canvas.setAttribute("aria-valuenow", valStr);
+        canvas.setAttribute("aria-valuetext", formatCurtainAria(veilPct));
       }
     }
 
@@ -979,11 +986,16 @@
       dispCtx.clearRect(0, 0, canvas.width, canvas.height);
       dispCtx.drawImage(bgCanvas, 0, 0, canvas.width, canvas.height);
       var splitX = curSplit * canvas.width;
-      dispCtx.fillStyle = "rgba(17, 24, 39, 0.34)";
-      dispCtx.fillRect(splitX, 0, canvas.width - splitX, canvas.height);
-      dispCtx.fillStyle = "rgba(125, 211, 252, 0.85)";
-      dispCtx.fillRect(splitX - dpr, 0, 2 * dpr, canvas.height);
+      if (curSplit < 0.998) {
+        dispCtx.fillStyle = "rgba(17, 24, 39, 0.34)";
+        dispCtx.fillRect(curSplit <= 0.002 ? 0 : splitX, 0, canvas.width - (curSplit <= 0.002 ? 0 : splitX), canvas.height);
+      }
+      if (curSplit > 0.002 && curSplit < 0.998) {
+        dispCtx.fillStyle = "rgba(125, 211, 252, 0.85)";
+        dispCtx.fillRect(splitX - dpr, 0, 2 * dpr, canvas.height);
+      }
       dispCtx.restore();
+      canvas.setAttribute("data-split", curSplit.toFixed(3));
       updateReadout();
     }
 
@@ -1009,6 +1021,7 @@
       gl.uniform1f(uDpr, dpr);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       engine.copyTo2D(dispCtx, canvas.width, canvas.height);
+      canvas.setAttribute("data-split", curSplit.toFixed(3));
       updateReadout();
     }
 
@@ -1046,7 +1059,7 @@
         return;
       }
 
-      var k = 210;
+      var k = 280;
       var c = 2 * Math.sqrt(k);
       var acc = (targetSplit - curSplit) * k - vel * c;
       vel += acc * dt;
@@ -1072,14 +1085,28 @@
     }
 
     function updateFromPointer(e) {
-      var rect = cachedRect || canvas.getBoundingClientRect();
+      var rect = canvas.getBoundingClientRect();
       if (!rect.width) return;
-      targetSplit = clamp((e.clientX - rect.left) / rect.width, 0.1, 0.9);
+      cachedRect = rect;
+      var raw = (e.clientX - rect.left) / rect.width;
+      // Map inner [0.08, 0.92] sweep onto full [0.0, 1.0] so 100% full-curtain coverage is effortless even under 3D tilt
+      targetSplit = clamp((raw - 0.08) / 0.84, 0.0, 1.0);
       schedule();
     }
 
     canvas.addEventListener("pointerenter", function () {
       cachedRect = canvas.getBoundingClientRect();
+    });
+    canvas.addEventListener("pointerleave", function (e) {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      if (e.clientX <= rect.left + rect.width * 0.14) {
+        targetSplit = 0.0;
+        schedule();
+      } else if (e.clientX >= rect.right - rect.width * 0.14) {
+        targetSplit = 1.0;
+        schedule();
+      }
     });
     canvas.addEventListener("pointerdown", function (e) {
       cachedRect = canvas.getBoundingClientRect();
@@ -1092,24 +1119,25 @@
     });
     canvas.addEventListener("pointermove", updateFromPointer);
     canvas.addEventListener("keydown", function (e) {
-      var step = e.shiftKey ? 0.08 : 0.03;
+      var step = e.shiftKey ? 0.1 : 0.04;
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        targetSplit = clamp(targetSplit - step, 0.12, 0.88);
+        targetSplit = clamp(targetSplit - step, 0.0, 1.0);
         schedule();
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        targetSplit = clamp(targetSplit + step, 0.12, 0.88);
+        targetSplit = clamp(targetSplit + step, 0.0, 1.0);
+        schedule();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        targetSplit = 0.0;
+        schedule();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        targetSplit = 1.0;
         schedule();
       }
     });
-
-    if (rangeInput) {
-      rangeInput.addEventListener("input", function () {
-        targetSplit = clamp(Number(rangeInput.value) / 100, 0.1, 0.9);
-        schedule();
-      });
-    }
 
     contextEventHandlers.push({
       onLost: function () {
@@ -1469,14 +1497,28 @@
       ctx.restore();
     }
 
+    var activeUntilMs = 0;
+
     function tick(now) {
       rafId = 0;
-      if (!isVisible || paused || prefersReducedMotion()) return;
+      if (!isVisible || paused || prefersReducedMotion()) {
+        setLoopActive("bezier", false);
+        return;
+      }
       var dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
       lastNow = now;
       elapsed += dt;
       render(elapsed);
-      rafId = requestAnimationFrame(tick);
+      if (now < activeUntilMs || activeDrag !== null) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setLoopActive("bezier", false);
+      }
+    }
+
+    function wakeBurst(ms) {
+      activeUntilMs = Math.max(activeUntilMs, performance.now() + (ms || 2600));
+      startLoop();
     }
 
     function startLoop() {
@@ -1509,7 +1551,13 @@
       return { idx: -1, gx: 0, gy: 0, rect: rect };
     }
 
+    var parentCard3D = root.closest ? root.closest(".card-3d") : null;
+
+    canvas.addEventListener("pointerenter", function () {
+      wakeBurst(2600);
+    });
     canvas.addEventListener("pointerdown", function (e) {
+      wakeBurst(3200);
       var hit = hitNode(e.clientX, e.clientY);
       if (hit.idx !== -1) {
         bringToFront(hit.idx);
@@ -1517,6 +1565,7 @@
         dragOffX = hit.gx;
         dragOffY = hit.gy;
         canvas.style.cursor = "grabbing";
+        if (parentCard3D) parentCard3D.setAttribute("data-drag-lock", "true");
         render(elapsed);
         if (canvas.setPointerCapture) {
           try {
@@ -1545,6 +1594,7 @@
       if (activeDrag !== null) {
         activeDrag = null;
         canvas.style.cursor = hoverNode !== -1 ? "grab" : "default";
+        if (parentCard3D) parentCard3D.removeAttribute("data-drag-lock");
       }
     }
     canvas.addEventListener("pointerup", endDrag);
@@ -1629,7 +1679,7 @@
     });
     watchVisibility(canvas, function (vis) {
       isVisible = vis;
-      if (vis) startLoop();
+      if (vis) wakeBurst(3200);
       else stopLoop();
     });
 
@@ -1926,6 +1976,13 @@
 
         card.addEventListener("pointermove", function (e) {
           if (prefersReducedMotion()) return;
+          if (card.getAttribute("data-drag-lock") === "true") {
+            st.tx = 0;
+            st.ty = 0;
+            st.settled = false;
+            scheduleDepthTick();
+            return;
+          }
           var r = st.cachedRect || card.getBoundingClientRect();
           if (!r.width || !r.height) return;
           var x = clamp((e.clientX - r.left) / r.width, 0, 1);
@@ -2327,7 +2384,7 @@
     "  vec2 p = px - u_lensPos;\n" +
     "  float d = sdRoundBox(p, u_lensHalf, u_lensRadius);\n" +
     "\n" +
-    "  vec2 shadowOffset = vec2(1.8, 4.5) * u_dpr;\n" +
+    "  vec2 shadowOffset = vec2(0.0, 2.2) * u_dpr;\n" +
     "  float dShadow = sdRoundBox(p - shadowOffset, u_lensHalf, u_lensRadius);\n" +
     "  float shadowAlpha = (1.0 - smoothstep(-1.0 * u_dpr, 12.0 * u_dpr, dShadow)) * mix(0.13, 0.34, u_dark);\n" +
     "  if (d > 1.2 * u_dpr) {\n" +
@@ -2583,6 +2640,10 @@
     });
 
     fontRedrawCallbacks.push(resize);
+    transparencyCallbacks.push(function () {
+      updateEngineTag();
+      drawPill();
+    });
     window.addEventListener("theodic:langchange", function () {
       requestAnimationFrame(resize);
     });
@@ -2684,17 +2745,19 @@
       bctx.scale(dpr, dpr);
       var grad = bctx.createLinearGradient(0, 0, tw, th);
       grad.addColorStop(0, "#141413");
-      grad.addColorStop(0.5, "#1D2430");
+      grad.addColorStop(0.5, "#1E2532");
       grad.addColorStop(1, "#141413");
       bctx.fillStyle = grad;
       bctx.fillRect(0, 0, tw, th);
 
-      bctx.fillStyle = "rgba(110, 163, 242, 0.24)";
-      for (var dx = 14; dx < tw - 10; dx += 20) {
-        bctx.beginPath();
-        bctx.arc(dx, th * 0.5, 1.0, 0, TAU);
-        bctx.fill();
-      }
+      bctx.strokeStyle = "rgba(110, 163, 242, 0.14)";
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      bctx.moveTo(0, 6.5);
+      bctx.lineTo(tw, 6.5);
+      bctx.moveTo(0, th - 6.5);
+      bctx.lineTo(tw, th - 6.5);
+      bctx.stroke();
       bctx.restore();
       uploadCanvasTexture(engine.gl, tex, bgCanvas);
     }
@@ -2747,8 +2810,8 @@
       var tRect = track.getBoundingClientRect();
       var eRect = el.getBoundingClientRect();
       if (tRect.width < 10 || eRect.width < 4) return;
-      targetLeft = eRect.left - tRect.left;
-      targetTop = eRect.top - tRect.top;
+      targetLeft = eRect.left - tRect.left - track.clientLeft;
+      targetTop = eRect.top - tRect.top - track.clientTop;
       targetWidth = eRect.width;
       targetHeight = eRect.height;
 
@@ -2800,8 +2863,8 @@
     function resize(instant) {
       var rect = track.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
-      w = rect.width;
-      h = rect.height;
+      w = track.clientWidth || rect.width;
+      h = track.clientHeight || rect.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round((w + MARGIN * 2) * dpr);
       canvas.height = Math.round((h + MARGIN * 2) * dpr);
@@ -2892,6 +2955,10 @@
 
     fontRedrawCallbacks.push(function () {
       resize(true);
+    });
+    transparencyCallbacks.push(function () {
+      updateReadyState();
+      draw();
     });
     window.addEventListener("theodic:langchange", function () {
       requestAnimationFrame(function () {
@@ -3034,6 +3101,8 @@
       ctx.restore();
     }
 
+    var stageActiveUntilMs = 0;
+
     function tick(now) {
       rafId = 0;
       if (!isVisible || !isWide || prefersReducedMotion()) {
@@ -3043,7 +3112,16 @@
       if (lastNow) elapsed += Math.min(0.05, (now - lastNow) / 1000);
       lastNow = now;
       render(elapsed);
-      rafId = requestAnimationFrame(tick);
+      if (now < stageActiveUntilMs) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setLoopActive("stage_bezier", false);
+      }
+    }
+
+    function wakeStageBurst(ms) {
+      stageActiveUntilMs = Math.max(stageActiveUntilMs, performance.now() + (ms || 3200));
+      start();
     }
 
     function start() {
@@ -3060,6 +3138,9 @@
       setLoopActive("stage_bezier", false);
     }
 
+    wrap.addEventListener("pointerenter", function () {
+      wakeStageBurst(2800);
+    });
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(fit).observe(wrap);
     }
@@ -3076,7 +3157,7 @@
         stop();
         render(elapsed);
       } else if (isVisible && isWide) {
-        start();
+        wakeStageBurst(2400);
       }
     });
     watchVisibility(wrap, function (vis) {
@@ -3085,11 +3166,69 @@
         fit();
         // Recapture ports once scroll-reveal translate settles
         setTimeout(fit, 680);
-        start();
+        wakeStageBurst(3400);
       } else {
         stop();
       }
     });
+  }
+
+  /* =========================================================================
+     10. GPU Scroll Choreography (Progress Hairline + Hero & Band Parallax)
+     ========================================================================= */
+  function initScrollChoreography() {
+    var progressBar = document.querySelector("[data-scroll-progress]");
+    var heroScene = document.querySelector("[data-hero-scene]");
+    var bandSec = document.querySelector(".band");
+    if (!progressBar && !heroScene && !bandSec) return;
+
+    var pending = false;
+
+    function update() {
+      pending = false;
+      // Batch ALL layout reads before ANY style writes to prevent forced reflow
+      var docEl = document.documentElement;
+      var vh = window.innerHeight || 800;
+      var maxScroll = Math.max(1, docEl.scrollHeight - vh);
+      var y = window.scrollY || window.pageYOffset || 0;
+      var reduced = prefersReducedMotion();
+      var heroH = heroScene ? Math.max(320, heroScene.offsetHeight || vh) : vh;
+      var bandRect = !reduced && bandSec ? bandSec.getBoundingClientRect() : null;
+
+      if (progressBar) {
+        progressBar.style.setProperty(
+          "--scroll-progress",
+          clamp(y / maxScroll, 0, 1).toFixed(4)
+        );
+      }
+      if (reduced) {
+        if (heroScene) heroScene.style.setProperty("--hero-scroll", "0");
+        if (bandSec) bandSec.style.setProperty("--band-p", "0");
+        return;
+      }
+      if (heroScene) {
+        heroScene.style.setProperty(
+          "--hero-scroll",
+          clamp(y / (heroH * 0.95), 0, 1).toFixed(4)
+        );
+      }
+      if (bandSec && bandRect && bandRect.bottom > -120 && bandRect.top < vh + 120) {
+        var p = clamp(((vh - bandRect.top) / (vh + bandRect.height)) * 2 - 1, -1, 1);
+        bandSec.style.setProperty("--band-p", p.toFixed(4));
+      }
+    }
+
+    function onScroll() {
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(update);
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    reducedMotionCallbacks.push(update);
+    update();
   }
 
   /* =========================================================================
@@ -3106,6 +3245,7 @@
     initDarkGlassTrack(document.querySelector('[data-glass-track="nav"]'), "nav");
     initDarkGlassTrack(document.querySelector('[data-glass-track="lang"]'), "lang");
     initStageBezierWires();
+    initScrollChoreography();
   }
 
   if (document.readyState === "loading") {
