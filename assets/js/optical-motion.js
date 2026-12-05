@@ -7,6 +7,7 @@
    4. 7x7 Optical Color Loupe (7x7 pixel sampler, 1px grid, B/W center reticle, live monospace Hex capsule)
    5. 3-Plane Spatial Depth Cards (900px perspective, preserve-3d, 0px / 34px / 56px + inverse mid-layer shadow)
    6. Magnetic Dot-Matrix Vector Field (Gaussian outward unit-vector push + radius magnification + sky-blue shift)
+   7. Hero Atelier Scene (damped scroll scrub, pointer depth parallax + arch-rim glint, adaptive header theme)
 */
 (function () {
   "use strict";
@@ -2363,6 +2364,7 @@
     "uniform float u_lensRadius;\n" +
     "uniform float u_dpr;\n" +
     "uniform float u_dark;\n" +
+    "uniform float u_crisp;\n" +
     "\n" +
     "float sdRoundBox(vec2 p, vec2 b, float r) {\n" +
     "  vec2 q = abs(p) - b + r;\n" +
@@ -2384,16 +2386,22 @@
     "  vec2 p = px - u_lensPos;\n" +
     "  float d = sdRoundBox(p, u_lensHalf, u_lensRadius);\n" +
     "\n" +
-    "  vec2 shadowOffset = vec2(0.0, 2.2) * u_dpr;\n" +
+    "  // u_crisp = light thumb nested in a segmented track (header nav + language switch):\n" +
+    "  // a tight 1px contact shadow that stays inside the track padding, an opaque white body,\n" +
+    "  // a hairline edge and a thin specular, like a native macOS / iOS segmented control.\n" +
+    "  float crisp = u_crisp * (1.0 - u_dark);\n" +
+    "  vec2 shadowOffset = vec2(0.0, mix(2.2, 0.6, crisp)) * u_dpr;\n" +
     "  float dShadow = sdRoundBox(p - shadowOffset, u_lensHalf, u_lensRadius);\n" +
-    "  float shadowAlpha = (1.0 - smoothstep(-1.0 * u_dpr, 12.0 * u_dpr, dShadow)) * mix(0.13, 0.34, u_dark);\n" +
+    "  float shadowReach = mix(12.0, 1.9, crisp) * u_dpr;\n" +
+    "  float shadowAlpha = (1.0 - smoothstep(-1.0 * u_dpr, shadowReach, dShadow)) * mix(mix(0.13, 0.34, u_dark), 0.09, crisp);\n" +
+    "  vec4 shadow = vec4(vec3(0.05, 0.07, 0.11) * shadowAlpha, shadowAlpha);\n" +
     "  if (d > 1.2 * u_dpr) {\n" +
-    "    fragColor = vec4(vec3(0.05, 0.07, 0.11) * shadowAlpha, shadowAlpha);\n" +
+    "    fragColor = shadow;\n" +
     "    return;\n" +
     "  }\n" +
     "\n" +
     "  vec2 n = calcNormal(p, u_lensHalf, u_lensRadius);\n" +
-    "  float bevel = min(u_lensRadius, min(u_lensHalf.x, u_lensHalf.y)) * 0.78;\n" +
+    "  float bevel = min(u_lensRadius, min(u_lensHalf.x, u_lensHalf.y)) * mix(0.78, 0.4, crisp);\n" +
     "  float edgeBand = smoothstep(-bevel, 0.0, d);\n" +
     "  float convex = pow(clamp(edgeBand, 0.0, 1.0), 1.45);\n" +
     "  float strength = min(10.0 * u_dpr, bevel * 0.46);\n" +
@@ -2409,18 +2417,22 @@
     "\n" +
     "  vec2 keyDir = normalize(vec2(-0.707, -0.707));\n" +
     "  vec2 fillDir = normalize(vec2(0.707, 0.707));\n" +
-    "  float fresnel = pow(smoothstep(-4.4 * u_dpr, 0.0, d), 2.1);\n" +
+    "  float fresnel = pow(smoothstep(mix(-4.4, -2.0, crisp) * u_dpr, 0.0, d), 2.1);\n" +
     "  float keySpec = pow(max(dot(n, keyDir), 0.0), 2.4);\n" +
     "  float fillSpec = pow(max(dot(n, fillDir), 0.0), 3.2);\n" +
     "  float rim = fresnel * (0.28 + 0.62 * keySpec + 0.36 * fillSpec);\n" +
     "\n" +
     "  vec3 glassBase = mix(vec3(0.99, 0.995, 1.0), vec3(0.18, 0.175, 0.165), u_dark);\n" +
-    "  vec3 rimColor = mix(vec3(0.28, 0.56, 0.96), vec3(0.45, 0.74, 1.0), u_dark);\n" +
-    "  vec3 col = mix(refracted, glassBase, mix(0.42, 0.30, u_dark) + edgeBand * 0.22);\n" +
-    "  col += (vec3(0.96, 0.98, 1.0) * 0.36 + rimColor * 0.64) * rim * mix(0.68, 0.92, u_dark);\n" +
-    "  float aa = 1.0 - smoothstep(-1.0 * u_dpr, 1.0 * u_dpr, d);\n" +
-    "  float alpha = clamp(aa * mix(mix(0.38, 0.84, edgeBand), mix(0.62, 0.92, edgeBand), u_dark), 0.0, 0.94);\n" +
-    "  fragColor = vec4(col * alpha, alpha);\n" +
+    "  vec3 rimColor = mix(mix(vec3(0.28, 0.56, 0.96), vec3(1.0), crisp), vec3(0.45, 0.74, 1.0), u_dark);\n" +
+    "  vec3 col = mix(refracted, glassBase, mix(mix(0.42, 0.30, u_dark) + edgeBand * 0.22, 0.82, crisp));\n" +
+    "  col += (vec3(0.96, 0.98, 1.0) * 0.36 + rimColor * 0.64) * rim * mix(mix(0.68, 0.92, u_dark), 0.3, crisp);\n" +
+    "  float ring = smoothstep(-1.35 * u_dpr, -0.35 * u_dpr, d);\n" +
+    "  col = mix(col, vec3(0.16, 0.15, 0.14), ring * 0.17 * crisp);\n" +
+    "  col *= 1.0 - crisp * 0.04 * edgeBand * max(n.y, 0.0);\n" +
+    "  float aaW = mix(1.0, 0.6, crisp) * u_dpr;\n" +
+    "  float aa = 1.0 - smoothstep(-aaW, aaW, d);\n" +
+    "  float alpha = clamp(aa * mix(mix(mix(0.38, 0.84, edgeBand), mix(0.62, 0.92, edgeBand), u_dark), 0.94, crisp), 0.0, 0.94);\n" +
+    "  fragColor = vec4(col * alpha, alpha) + shadow * (1.0 - alpha) * crisp;\n" +
     "}\n";
 
   function initPipelineGlassIndicator() {
@@ -2445,7 +2457,8 @@
       uLensHalf = null,
       uLensRadius = null,
       uDpr = null,
-      uDark = null;
+      uDark = null,
+      uCrisp = null;
 
     function bindUniforms() {
       if (!engine || !prog) return;
@@ -2457,6 +2470,7 @@
       uLensRadius = gl.getUniformLocation(prog, "u_lensRadius");
       uDpr = gl.getUniformLocation(prog, "u_dpr");
       uDark = gl.getUniformLocation(prog, "u_dark");
+      uCrisp = gl.getUniformLocation(prog, "u_crisp");
     }
     bindUniforms();
 
@@ -2552,6 +2566,8 @@
       gl.uniform1f(uLensRadius, 12 * dpr);
       gl.uniform1f(uDpr, dpr);
       gl.uniform1f(uDark, 0.0);
+      // The program is shared with the header capsules: always reset the nested-track mode
+      gl.uniform1f(uCrisp, 0.0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       engine.copyTo2D(dispCtx, canvas.width, canvas.height);
     }
@@ -2662,10 +2678,16 @@
   }
 
   /* =========================================================================
-     8. Dark Obsidian Liquid-Glass Capsule Tracks (Top Nav + Language Switcher)
+     8. Obsidian / Alabaster Liquid-Glass Capsule Tracks (Top Nav + Language Switcher)
+        The header theme (data-nav-theme="hero" over the sunlit hero, "dark" afterwards)
+        decides whether the capsule renders as light or dark glass.
      ========================================================================= */
   function initDarkGlassTrack(track, mode) {
     if (!track) return;
+    var navEl = track.closest("[data-nav]");
+    function isDarkTheme() {
+      return !navEl || navEl.getAttribute("data-nav-theme") !== "hero";
+    }
     var canvas = document.createElement("canvas");
     canvas.className = "glass-track-canvas";
     canvas.setAttribute("aria-hidden", "true");
@@ -2689,7 +2711,8 @@
       uLensHalf = null,
       uLensRadius = null,
       uDpr = null,
-      uDark = null;
+      uDark = null,
+      uCrisp = null;
 
     function bindUniforms() {
       if (!engine || !prog) return;
@@ -2701,6 +2724,7 @@
       uLensRadius = gl.getUniformLocation(prog, "u_lensRadius");
       uDpr = gl.getUniformLocation(prog, "u_dpr");
       uDark = gl.getUniformLocation(prog, "u_dark");
+      uCrisp = gl.getUniformLocation(prog, "u_crisp");
     }
     bindUniforms();
 
@@ -2743,14 +2767,21 @@
       if (!bctx) return;
       bctx.save();
       bctx.scale(dpr, dpr);
+      var dark = isDarkTheme();
       var grad = bctx.createLinearGradient(0, 0, tw, th);
-      grad.addColorStop(0, "#141413");
-      grad.addColorStop(0.5, "#1E2532");
-      grad.addColorStop(1, "#141413");
+      if (dark) {
+        grad.addColorStop(0, "#141413");
+        grad.addColorStop(0.5, "#1E2532");
+        grad.addColorStop(1, "#141413");
+      } else {
+        grad.addColorStop(0, "#F3EDE5");
+        grad.addColorStop(0.5, "#FFFFFF");
+        grad.addColorStop(1, "#F3EDE5");
+      }
       bctx.fillStyle = grad;
       bctx.fillRect(0, 0, tw, th);
 
-      bctx.strokeStyle = "rgba(110, 163, 242, 0.14)";
+      bctx.strokeStyle = dark ? "rgba(110, 163, 242, 0.14)" : "rgba(27, 79, 156, 0.10)";
       bctx.lineWidth = 1;
       bctx.beginPath();
       bctx.moveTo(0, 6.5);
@@ -2788,7 +2819,8 @@
       glCtx.uniform2f(uLensHalf, hw, hh);
       glCtx.uniform1f(uLensRadius, Math.min(curHeight * 0.5, 18) * dpr);
       glCtx.uniform1f(uDpr, dpr);
-      glCtx.uniform1f(uDark, 1.0);
+      glCtx.uniform1f(uDark, isDarkTheme() ? 1.0 : 0.0);
+      glCtx.uniform1f(uCrisp, 1.0);
       glCtx.drawArrays(glCtx.TRIANGLE_STRIP, 0, 4);
       engine.copyTo2D(dispCtx, canvas.width, canvas.height);
     }
@@ -2964,6 +2996,11 @@
       requestAnimationFrame(function () {
         resize(mode !== "lang");
       });
+    });
+    window.addEventListener("theodic:navtheme", function () {
+      if (!engine || engine.lost || !tex) return;
+      paintSnapshot();
+      draw();
     });
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(function () {
@@ -3174,13 +3211,205 @@
   }
 
   /* =========================================================================
-     10. GPU Scroll Choreography (Progress Hairline + Hero & Band Parallax)
+     10. Hero Atelier Scene: damped scroll progress, pointer depth parallax, and
+         header theme. One rAF loop ("hero") runs only while values are still
+         settling, so activeLoops returns to 0 as soon as the user stops.
+     ========================================================================= */
+  function initHeroScene() {
+    var hero = document.querySelector("[data-hero-scene]");
+    if (!hero) return;
+    var stage = hero.closest("[data-hero-stage]");
+    var nav = document.querySelector("[data-nav]");
+    var finePointer =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(hover: hover) and (pointer: fine)")
+        : null;
+
+    var stageTop = 0;
+    var heroH = 1;
+    var navH = 72;
+    var rect = null;
+    var theme = nav ? nav.getAttribute("data-nav-theme") || "" : "";
+
+    var target = { p: 0, mx: 0, my: 0, pr: 0 };
+    var cur = { p: 0, mx: 0, my: 0, pr: 0 };
+    var out = { p: "", mx: "", my: "", pr: "" };
+    var rafId = 0;
+    var lastT = 0;
+
+    function measure() {
+      var y = window.scrollY || window.pageYOffset || 0;
+      var host = stage || hero;
+      // The stage is never sticky, so its rect gives the true document offset
+      stageTop = host.getBoundingClientRect().top + y;
+      heroH = Math.max(1, hero.offsetHeight || window.innerHeight || 800);
+      navH = nav ? nav.offsetHeight || 72 : 72;
+      // Progress at which the pinned hero is released by the end of its stage; past it the
+      // vault edge no longer moves in hero coordinates (used by the contact shadow)
+      var release = stage ? Math.max(0, (stage.offsetHeight - heroH) / heroH) : 1;
+      hero.style.setProperty("--hero-release", release.toFixed(4));
+      rect = null;
+    }
+
+    function write(force) {
+      var p = cur.p.toFixed(4);
+      var mx = cur.mx.toFixed(4);
+      var my = cur.my.toFixed(4);
+      var pr = cur.pr.toFixed(3);
+      if (force || p !== out.p) hero.style.setProperty("--hero-p", (out.p = p));
+      if (force || mx !== out.mx) hero.style.setProperty("--hero-mx", (out.mx = mx));
+      if (force || my !== out.my) hero.style.setProperty("--hero-my", (out.my = my));
+      if (force || pr !== out.pr) hero.style.setProperty("--hero-presence", (out.pr = pr));
+    }
+
+    function setTheme(next) {
+      if (!nav || next === theme) return;
+      theme = next;
+      nav.setAttribute("data-nav-theme", next);
+      window.dispatchEvent(new CustomEvent("theodic:navtheme", { detail: next }));
+    }
+
+    // Reads only scrollY plus cached geometry: zero layout work inside the scroll event
+    function readScroll() {
+      var y = window.scrollY || window.pageYOffset || 0;
+      var reduced = prefersReducedMotion();
+      var rawP = clamp((y - stageTop) / heroH, 0, 1);
+      // The Overview sits directly after the hero, so its top edge is stageTop + heroH - y
+      // in both the pinned (sticky) and the stacked (normal flow) layouts. The frosted
+      // alabaster header stays with the stone through mid-scroll and turns obsidian only as
+      // that slab arrives under it (or once dusk has almost fully fallen, p >= 0.78).
+      var overviewTop = stageTop + heroH - y;
+      setTheme(overviewTop <= navH + 24 || (!reduced && rawP >= 0.78) ? "dark" : "hero");
+      target.p = reduced ? 0 : rawP;
+      rect = null;
+    }
+
+    function tick(now) {
+      rafId = 0;
+      var dt = lastT ? Math.min(0.25, (now - lastT) / 1000) : 1 / 60;
+      lastT = now;
+      var kP = 1 - Math.exp(-dt * 11);   // ~90 ms: weighted yet responsive scrub
+      var kM = 1 - Math.exp(-dt * 3.6);  // ~280 ms: calm, heavy pointer drift
+      cur.p = lerp(cur.p, target.p, kP);
+      cur.mx = lerp(cur.mx, target.mx, kM);
+      cur.my = lerp(cur.my, target.my, kM);
+      cur.pr = lerp(cur.pr, target.pr, kM);
+
+      var settled = true;
+      if (Math.abs(cur.p - target.p) < 0.0004) cur.p = target.p; else settled = false;
+      if (Math.abs(cur.mx - target.mx) < 0.002) cur.mx = target.mx; else settled = false;
+      if (Math.abs(cur.my - target.my) < 0.002) cur.my = target.my; else settled = false;
+      if (Math.abs(cur.pr - target.pr) < 0.004) cur.pr = target.pr; else settled = false;
+      write(false);
+
+      if (settled) {
+        lastT = 0;
+        setLoopActive("hero", false);
+      } else {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function wake() {
+      if (rafId) return;
+      if (document.visibilityState === "hidden") {
+        cur.p = target.p;
+        write(false);
+        return;
+      }
+      lastT = 0;
+      setLoopActive("hero", true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function snap() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      cur.p = target.p;
+      cur.mx = target.mx;
+      cur.my = target.my;
+      cur.pr = target.pr;
+      write(true);
+      setLoopActive("hero", false);
+    }
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        readScroll();
+        if (cur.p !== target.p) wake();
+      },
+      { passive: true }
+    );
+
+    function remeasure() {
+      measure();
+      readScroll();
+      if (cur.p !== target.p) wake();
+    }
+    window.addEventListener("resize", remeasure, { passive: true });
+    window.addEventListener("theodic:langchange", function () {
+      requestAnimationFrame(remeasure);
+    });
+    fontRedrawCallbacks.push(remeasure);
+    if (typeof ResizeObserver === "function") {
+      var heroRo = new ResizeObserver(function () {
+        remeasure();
+      });
+      heroRo.observe(hero);
+      if (stage) heroRo.observe(stage);
+    }
+
+    // Pointer-driven architectural depth (fine pointers only, never on touch)
+    hero.addEventListener(
+      "pointermove",
+      function (e) {
+        if (prefersReducedMotion() || !finePointer || !finePointer.matches || target.p >= 1) return;
+        var r = rect || (rect = hero.getBoundingClientRect());
+        if (!r.width || !r.height) return;
+        target.mx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+        target.my = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
+        target.pr = 1;
+        wake();
+      },
+      { passive: true }
+    );
+    hero.addEventListener("pointerleave", function () {
+      target.mx = 0;
+      target.my = 0;
+      target.pr = 0;
+      wake();
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") snap();
+    });
+
+    reducedMotionCallbacks.push(function () {
+      if (prefersReducedMotion()) {
+        target.mx = 0;
+        target.my = 0;
+        target.pr = 0;
+      }
+      readScroll();
+      snap();
+    });
+
+    // First paint: jump straight to the restored scroll position (no catch-up animation)
+    measure();
+    readScroll();
+    snap();
+  }
+
+  /* =========================================================================
+     11. GPU Scroll Choreography (Progress Hairline + Band Parallax)
      ========================================================================= */
   function initScrollChoreography() {
     var progressBar = document.querySelector("[data-scroll-progress]");
-    var heroScene = document.querySelector("[data-hero-scene]");
     var bandSec = document.querySelector(".band");
-    if (!progressBar && !heroScene && !bandSec) return;
+    if (!progressBar && !bandSec) return;
 
     var pending = false;
 
@@ -3192,7 +3421,6 @@
       var maxScroll = Math.max(1, docEl.scrollHeight - vh);
       var y = window.scrollY || window.pageYOffset || 0;
       var reduced = prefersReducedMotion();
-      var heroH = heroScene ? Math.max(320, heroScene.offsetHeight || vh) : vh;
       var bandRect = !reduced && bandSec ? bandSec.getBoundingClientRect() : null;
 
       if (progressBar) {
@@ -3202,15 +3430,8 @@
         );
       }
       if (reduced) {
-        if (heroScene) heroScene.style.setProperty("--hero-scroll", "0");
         if (bandSec) bandSec.style.setProperty("--band-p", "0");
         return;
-      }
-      if (heroScene) {
-        heroScene.style.setProperty(
-          "--hero-scroll",
-          clamp(y / (heroH * 0.95), 0, 1).toFixed(4)
-        );
       }
       if (bandSec && bandRect && bandRect.bottom > -120 && bandRect.top < vh + 120) {
         var p = clamp(((vh - bandRect.top) / (vh + bandRect.height)) * 2 - 1, -1, 1);
@@ -3235,6 +3456,7 @@
      Bootstrap All Optical & Continuity Modules
      ========================================================================= */
   function boot() {
+    initHeroScene();
     initLiquidGlassLens(document.querySelector("[data-webgl-lens]"));
     initFlutedGlassCurtain(document.querySelector("[data-webgl-fluted]"));
     initBezierNodeGraph(document.querySelector("[data-bezier-graph]"));
