@@ -368,7 +368,8 @@ html:not(.js) .nav { position: absolute; }
   z-index: 2;
   padding: 0.4rem 0.78rem;
   border-radius: 999px;
-  transition: color .18s;
+  color: var(--color-on-dark-muted);
+  transition: color .25s var(--ease-out);
   white-space: nowrap;
 }
 .nav__links a:hover,
@@ -376,7 +377,8 @@ html:not(.js) .nav { position: absolute; }
 .nav__links a[aria-current="true"] { color: var(--color-on-dark); }
 
 /* Hero theme ink hierarchy (links 8.4:1, active/hover 15:1 on the frosted stone band) */
-.nav[data-nav-theme="hero"] .nav__links { color: #4A443D; }
+.nav[data-nav-theme="hero"] .nav__links,
+.nav[data-nav-theme="hero"] .nav__links a { color: #4A443D; }
 .nav[data-nav-theme="hero"] .nav__links a:hover,
 .nav[data-nav-theme="hero"] .nav__links a:focus-visible,
 .nav[data-nav-theme="hero"] .nav__links a[aria-current="true"] { color: var(--color-ink); }
@@ -2528,4 +2530,273 @@ html:not(.js) .nav { position: absolute; }
     padding: 0;
   }
   .nav__burger span { display: none; }
+}
+
+/* =========================================================================
+   17. Bilal Liquid Glass Optical Surfaces (Buttons, Action Droplet, Cards,
+       Global Frosted Toaster, and View-Transition Wave Overlays)
+   ========================================================================= */
+.lg-btn {
+  position: relative;
+  isolation: isolate;
+  transform-origin: center center;
+  will-change: translate, scale;
+}
+.lg-btn[data-lg-ready="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.lg-btn > :not(.lg-btn-canvas) {
+  position: relative;
+  z-index: 2;
+}
+.lg-btn-canvas {
+  position: absolute;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Signature single GlassActionButton (#contact) with separated metaball arrow droplet */
+.lg-action-btn[data-lg-ready="true"] {
+  border-radius: 999px;
+  padding: 0.5rem 0.25rem 0.5rem 1.55rem;
+  gap: 0.9rem;
+  color: var(--color-on-dark) !important;
+}
+.lg-action-btn[data-lg-ready="true"] > span[data-i18n] {
+  padding-right: 0.85rem;
+}
+.lg-action-btn .lg-action-orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  z-index: 2;
+  color: var(--color-on-dark);
+  transition: transform 280ms var(--ease-out);
+}
+.lg-action-btn .lg-action-orb svg {
+  grid-area: 1 / 1;
+  width: 1rem;
+  height: 1rem;
+}
+.lg-action-btn .lg-action-icon--arrow {
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+}
+.lg-action-btn .lg-action-icon--check {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out);
+}
+.lg-action-btn .lg-action-icon--check path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  transition: stroke-dashoffset 420ms var(--ease-out) 60ms;
+}
+.lg-action-btn[data-action-state="merged"] .lg-action-icon--arrow {
+  opacity: 0;
+  transform: translateX(4px) scale(0.6);
+}
+.lg-action-btn[data-action-state="merged"] .lg-action-icon--check {
+  opacity: 1;
+  transform: scale(1);
+}
+.lg-action-btn[data-action-state="merged"] .lg-action-icon--check path {
+  stroke-dashoffset: 0;
+}
+
+/* Radial rim-bending GlassCard back-planes (.cta__inner & .outcomes .metric) */
+.cta__inner[data-lg-card-ready="true"] {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: 0 18px 42px -18px rgba(23, 23, 23, 0.14);
+}
+.cta__inner > :not(.lg-card-canvas) {
+  position: relative;
+  z-index: 2;
+}
+.lg-card-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+/* Non-isolating translateZ(0) back-plane so .outcomes .metric preserves 3D spatial depth */
+.outcomes .metric[data-lg-card-ready="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+.lg-card-canvas--3d {
+  z-index: 0;
+  transform: translateZ(0px);
+}
+.outcomes .metric > :not(.lg-card-canvas) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Shared-context sweepLanguage & gatherPage overlays */
+.lg-sweep-overlay,
+.lg-gather-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483640;
+}
+
+/* Global GlassToaster stack */
+.lg-toaster {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 5.25rem);
+  right: 1.25rem;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: min(26.5rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.lg-toast {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: auto;
+  border-radius: 20px;
+  border: 1px solid rgba(23, 23, 23, 0.12);
+  background: rgba(250, 248, 245, 0.94);
+  color: var(--color-ink);
+  box-shadow: 0 16px 38px -12px rgba(23, 23, 23, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+  opacity: 0;
+  transform: translateY(-10px) scale(0.92);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lg-toast[data-lg-card-ready="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+.nav[data-nav-theme="dark"] ~ .lg-toaster .lg-toast,
+body:has(.nav[data-nav-theme="dark"]) .lg-toast {
+  color: var(--color-on-dark);
+  background: rgba(24, 24, 22, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.52);
+}
+body:has(.nav[data-nav-theme="dark"]) .lg-toast[data-lg-card-ready="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+.lg-toast.is-in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.lg-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+.lg-toast__body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.95rem 2.4rem 1.05rem 1.05rem;
+}
+.lg-toast__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  flex: none;
+  background: rgba(27, 79, 156, 0.14);
+  color: var(--color-accent);
+}
+body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
+  background: rgba(110, 163, 242, 0.28);
+  color: #B6D4FF;
+}
+.lg-toast__icon svg { width: 1rem; height: 1rem; }
+.lg-toast__copy {
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+  flex: 1;
+}
+.lg-toast__title {
+  font: 600 0.85rem/1.35 var(--font-body);
+  letter-spacing: -0.01em;
+}
+.lg-toast__desc {
+  font: 400 0.78rem/1.45 var(--font-body);
+  opacity: 0.84;
+}
+.lg-toast__action {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 0.25rem 0.65rem;
+  font: 500 0.72rem/1.2 var(--font-mono);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 150ms;
+}
+.lg-toast__action:hover { opacity: 1; }
+.lg-toast__close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 150ms, background-color 150ms;
+}
+.lg-toast__close:hover { opacity: 1; background: rgba(128, 128, 128, 0.14); }
+.lg-toast__close svg { width: 0.75rem; height: 0.75rem; }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .lg-btn-canvas,
+  .lg-card-canvas,
+  .lg-sweep-overlay,
+  .lg-gather-overlay {
+    display: none !important;
+  }
+  .lg-btn[data-lg-ready="true"] {
+    background: revert !important;
+    border-color: revert !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-toast,
+  .lg-action-btn .lg-action-orb,
+  .lg-action-btn .lg-action-icon--arrow,
+  .lg-action-btn .lg-action-icon--check,
+  .lg-action-btn .lg-action-icon--check path {
+    transition-duration: 0.01ms !important;
+  }
 }

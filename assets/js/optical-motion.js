@@ -54,7 +54,7 @@
   var reducedMotionCallbacks = [];
   var transparencyCallbacks = [];
   var activeMap = {};
-  var motionStats = { activeLoops: 0, webgl2Contexts: 0, activeNames: [] };
+  var motionStats = window.__THEODIC_MOTION__ || { activeLoops: 0, webgl2Contexts: 0, activeNames: [] };
   window.__THEODIC_MOTION__ = motionStats;
 
   function notifyTransparencyChange() {
@@ -70,6 +70,10 @@
   }
 
   function setLoopActive(name, on) {
+    if (typeof motionStats._setLoop === "function") {
+      motionStats._setLoop(name, on);
+      return;
+    }
     if (on) activeMap[name] = true;
     else delete activeMap[name];
     var keys = Object.keys(activeMap);
@@ -221,6 +225,27 @@
 
   function getSharedWebGL2() {
     if (sharedEngine) return sharedEngine.lost ? null : sharedEngine;
+    if (window.__THEODIC_GL__ && typeof window.__THEODIC_GL__.getSharedWebGL2 === "function") {
+      var unified = window.__THEODIC_GL__.getSharedWebGL2();
+      if (unified) {
+        if (typeof unified.onContextEvent === "function") {
+          unified.onContextEvent({
+            onLost: function () {
+              for (var i = 0; i < contextEventHandlers.length; i++) {
+                if (contextEventHandlers[i].onLost) contextEventHandlers[i].onLost();
+              }
+            },
+            onRestored: function () {
+              for (var i = 0; i < contextEventHandlers.length; i++) {
+                if (contextEventHandlers[i].onRestored) contextEventHandlers[i].onRestored();
+              }
+            }
+          });
+        }
+        sharedEngine = unified;
+        return unified;
+      }
+    }
     var offCanvas = document.createElement("canvas");
     offCanvas.width = 2;
     offCanvas.height = 2;
@@ -3457,15 +3482,29 @@
      ========================================================================= */
   function boot() {
     initHeroScene();
-    initLiquidGlassLens(document.querySelector("[data-webgl-lens]"));
+    var lensCanvas = document.querySelector("[data-webgl-lens]");
+    if (lensCanvas && window.TheodicGlass && typeof window.TheodicGlass.attachBilalSpecimenLens === "function") {
+      window.TheodicGlass.attachBilalSpecimenLens(lensCanvas, paintGlassBackdrop);
+    } else {
+      initLiquidGlassLens(lensCanvas);
+    }
     initFlutedGlassCurtain(document.querySelector("[data-webgl-fluted]"));
     initBezierNodeGraph(document.querySelector("[data-bezier-graph]"));
     initOpticalLoupe(document.querySelector("[data-optical-loupe]"));
     initSpatialDepthCards();
     initMagneticFields();
-    initPipelineGlassIndicator();
-    initDarkGlassTrack(document.querySelector('[data-glass-track="nav"]'), "nav");
-    initDarkGlassTrack(document.querySelector('[data-glass-track="lang"]'), "lang");
+    var pipeTrack = document.querySelector(".pipeline__steps");
+    if (!pipeTrack || pipeTrack.getAttribute("data-bilal-track") !== "true") {
+      initPipelineGlassIndicator();
+    }
+    var navTrack = document.querySelector('[data-glass-track="nav"]');
+    if (navTrack && navTrack.getAttribute("data-bilal-track") !== "true") {
+      initDarkGlassTrack(navTrack, "nav");
+    }
+    var langTrack = document.querySelector('[data-glass-track="lang"]');
+    if (langTrack && langTrack.getAttribute("data-bilal-track") !== "true") {
+      initDarkGlassTrack(langTrack, "lang");
+    }
     initStageBezierWires();
     initScrollChoreography();
   }
