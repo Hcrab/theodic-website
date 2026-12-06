@@ -93,6 +93,10 @@ html {
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
 }
+html[data-locale-transition] {
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
 
 body {
   margin: 0;
@@ -264,7 +268,12 @@ table { border-collapse: collapse; }
 .tag--cobalt { background: var(--color-accent-tint); border-color: rgba(27, 79, 156, .24); color: var(--color-accent); }
 .tag--bad { background: var(--color-danger-bg); border-color: rgba(155, 48, 37, .24); color: var(--color-danger); }
 
-.line { display: block; overflow: hidden; padding-bottom: .05em; }
+.line {
+  display: block;
+  overflow: hidden;
+  padding: .1em .08em .16em;
+  margin: -.1em -.08em -.16em;
+}
 .line > span { display: inline-block; }
 
 /* 4. Navigation (State-Aware Sticky + Mobile Drawer + Language) ---------- */
@@ -422,6 +431,7 @@ html:not(.js) .nav { position: absolute; }
 .lang-switch[data-glass-ready="true"] button[aria-pressed="true"] {
   background: transparent;
   color: #FFFFFF;
+  transition: color .16s .09s;
 }
 .lang-switch { transition: border-color .55s var(--ease-out), background-color .55s var(--ease-out); }
 /* Light segmented track: a faint warm fill (inactive labels 7.5:1) so the white glass
@@ -439,7 +449,7 @@ html:not(.js) .nav { position: absolute; }
 .nav[data-nav-theme="hero"] .lang-switch[data-glass-ready="true"] button[aria-pressed="true"] {
   background: transparent;
   color: var(--color-ink);
-  font-weight: 600;
+  transition: color .16s .09s;
 }
 
 .glass-track-canvas {
@@ -2534,7 +2544,7 @@ html:not(.js) .nav { position: absolute; }
 
 /* =========================================================================
    17. Bilal Liquid Glass Optical Surfaces (Buttons, Action Droplet, Cards,
-       Global Frosted Toaster, and View-Transition Wave Overlays)
+       Global Frosted Toaster, and Gather-Page Ripple Overlay)
    ========================================================================= */
 .lg-btn {
   position: relative;
@@ -2550,6 +2560,10 @@ html:not(.js) .nav { position: absolute; }
 .lg-btn > :not(.lg-btn-canvas) {
   position: relative;
   z-index: 2;
+}
+.lg-btn__label,
+.lg-btn > span[data-i18n] {
+  display: inline-block;
 }
 .lg-btn-canvas {
   position: absolute;
@@ -2645,8 +2659,7 @@ html:not(.js) .nav { position: absolute; }
   z-index: 2;
 }
 
-/* Shared-context sweepLanguage & gatherPage overlays */
-.lg-sweep-overlay,
+/* Shared-context gatherPage shockwave overlay */
 .lg-gather-overlay {
   position: fixed;
   inset: 0;
@@ -2782,7 +2795,6 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .lg-btn-canvas,
   .lg-card-canvas,
-  .lg-sweep-overlay,
   .lg-gather-overlay {
     display: none !important;
   }
