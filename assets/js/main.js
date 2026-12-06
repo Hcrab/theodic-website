@@ -242,7 +242,9 @@
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
       if (key && typeof pack[key] === 'string') {
-        el.textContent = pack[key];
+        const labelSpan = el.querySelector(':scope > .lg-btn__label');
+        if (labelSpan) labelSpan.textContent = pack[key];
+        else el.textContent = pack[key];
       }
     });
 
@@ -283,7 +285,12 @@
   langButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const chosen = btn.getAttribute('data-lang-btn') || 'en';
-      applyLanguage(chosen);
+      if (chosen === root.lang) return;
+      if (window.TheodicGlass && typeof window.TheodicGlass.sweepLanguage === 'function') {
+        window.TheodicGlass.sweepLanguage(btn, chosen, () => applyLanguage(chosen));
+      } else {
+        applyLanguage(chosen);
+      }
     });
   });
 
