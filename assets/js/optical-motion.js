@@ -863,7 +863,13 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(updateSizeAndBackdrop).observe(canvas);
     }
+    var dirtyLang = false;
     window.addEventListener("theodic:langchange", function () {
+      if (!isVisible) {
+        dirtyLang = true;
+        return;
+      }
+      dirtyLang = false;
       paintGlassBackdrop(bgCanvas, width, height, dpr);
       if (engine && !engine.lost && tex) uploadCanvasTexture(engine.gl, tex, bgCanvas);
       drawFrame();
@@ -874,8 +880,14 @@
         cancelAnimationFrame(rafId);
         rafId = 0;
         setLoopActive("lens", false);
-      } else if (vis && !isSettled()) {
-        schedule();
+      } else if (vis) {
+        if (dirtyLang) {
+          dirtyLang = false;
+          paintGlassBackdrop(bgCanvas, width, height, dpr);
+          if (engine && !engine.lost && tex) uploadCanvasTexture(engine.gl, tex, bgCanvas);
+          drawFrame();
+        }
+        if (!isSettled()) schedule();
       }
     });
 
@@ -1192,7 +1204,13 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(updateSizeAndBackdrop).observe(canvas);
     }
+    var dirtyLang = false;
     window.addEventListener("theodic:langchange", function () {
+      if (!isVisible) {
+        dirtyLang = true;
+        return;
+      }
+      dirtyLang = false;
       paintFlutedBackdrop(bgCanvas, width, height, dpr);
       if (engine && !engine.lost && tex) uploadCanvasTexture(engine.gl, tex, bgCanvas);
       drawFrame();
@@ -1203,8 +1221,14 @@
         cancelAnimationFrame(rafId);
         rafId = 0;
         setLoopActive("fluted", false);
-      } else if (vis && !isSettled()) {
-        schedule();
+      } else if (vis) {
+        if (dirtyLang) {
+          dirtyLang = false;
+          paintFlutedBackdrop(bgCanvas, width, height, dpr);
+          if (engine && !engine.lost && tex) uploadCanvasTexture(engine.gl, tex, bgCanvas);
+          drawFrame();
+        }
+        if (!isSettled()) schedule();
       }
     });
 
@@ -1687,12 +1711,21 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(fit).observe(canvas);
     }
-    window.addEventListener("theodic:langchange", function () {
+    var dirtyLang = false;
+    function syncLocaleNodes() {
       var defs = getDefaultNodes();
       for (var i = 0; i < nodes.length; i++) {
         nodes[i].label = defs[i].label;
       }
       render(elapsed);
+    }
+    window.addEventListener("theodic:langchange", function () {
+      if (!isVisible) {
+        dirtyLang = true;
+        return;
+      }
+      dirtyLang = false;
+      syncLocaleNodes();
     });
     fontRedrawCallbacks.push(fit);
     reducedMotionCallbacks.push(function () {
@@ -1705,8 +1738,15 @@
     });
     watchVisibility(canvas, function (vis) {
       isVisible = vis;
-      if (vis) wakeBurst(3200);
-      else stopLoop();
+      if (vis) {
+        if (dirtyLang) {
+          dirtyLang = false;
+          syncLocaleNodes();
+        }
+        wakeBurst(3200);
+      } else {
+        stopLoop();
+      }
     });
 
     fit();

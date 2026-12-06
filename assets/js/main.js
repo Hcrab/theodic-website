@@ -282,12 +282,54 @@
     window.dispatchEvent(new CustomEvent('theodic:langchange', { detail: code }));
   };
 
+  // Reserve fixed em-based inline slots on right-aligned header controls so switching
+  // locales never shifts the language switcher horizontally under the user's pointer.
+  const reserveNavSlot = (el, key) => {
+    if (!el || !key) return;
+    const label =
+      el.querySelector(':scope > .lg-btn__label, :scope > span') ||
+      (!el.querySelector('canvas, svg') ? el : null);
+    if (!label) return;
+    const elStyle = getComputedStyle(el);
+    const labelStyle = getComputedStyle(label);
+    if (elStyle.display === 'none' || labelStyle.display === 'none') {
+      el.style.minInlineSize = '';
+      return;
+    }
+    const keep = label.textContent;
+    const fs = parseFloat(elStyle.fontSize) || 16;
+    el.style.minInlineSize = '';
+    let max = 0;
+    for (const c of ['en', 'zh-HK', 'zh-CN']) {
+      if (dict[c] && typeof dict[c][key] === 'string') {
+        label.textContent = dict[c][key];
+        max = Math.max(max, el.getBoundingClientRect().width);
+      }
+    }
+    label.textContent = keep;
+    if (max > 0) {
+      el.style.minInlineSize = (max / fs).toFixed(3) + 'em';
+    }
+  };
+
+  const reserveNavSlots = () => {
+    reserveNavSlot(document.querySelector('.nav__cta-desktop'), 'nav_cta');
+    reserveNavSlot(document.querySelector('.nav__burger'), 'menu_btn');
+  };
+
+  const getActiveTargetLang = () =>
+    (window.TheodicGlass && typeof window.TheodicGlass.getPendingLang === 'function'
+      ? window.TheodicGlass.getPendingLang()
+      : '') || root.lang;
+
   langButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const chosen = btn.getAttribute('data-lang-btn') || 'en';
-      if (chosen === root.lang) return;
+      if (chosen === getActiveTargetLang()) return;
       if (window.TheodicGlass && typeof window.TheodicGlass.sweepLanguage === 'function') {
-        window.TheodicGlass.sweepLanguage(btn, chosen, () => applyLanguage(chosen));
+        window.TheodicGlass.sweepLanguage(btn, chosen, () => {
+          applyLanguage(chosen);
+        });
       } else {
         applyLanguage(chosen);
       }
@@ -304,4 +346,12 @@
     } catch (_) {}
   }
   applyLanguage(dict[initialLang] ? initialLang : 'en');
+  reserveNavSlots();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(reserveNavSlots);
+  }
+  ['(max-width: 1120px)', '(max-width: 760px)', '(max-width: 480px)'].forEach((q) => {
+    const mq = window.matchMedia(q);
+    if (mq && mq.addEventListener) mq.addEventListener('change', reserveNavSlots);
+  });
 })();

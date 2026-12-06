@@ -6,7 +6,8 @@
      32-tap golden-angle spiral frost, RGB dispersion, rim MIRROR reflection, cursor Fresnel,
      warm bottom caustic, GLOW/LIGHT press illumination, COHESION SDF melt bridges, uDrop metaball)
    - Verbatim Bilal physics constants (SPRINGS, PULL, GLOW, GLOW_BRIEF, LIGHT, COHESION, MIRROR)
-   - Shared-context sweep_band + gather_lean shaders (View Transitions language wave + toast lean)
+   - Shared-context gather_lean shader (toast radial page-lean) + Architectural Edition Refocus
+     3-tier trilingual typography choreography (zero neon wipes, zero idle loops)
    - Real-DOM-glyph GlassLens tracks (Top Nav, Language Switcher, 5-Stage Pipeline) with press-hold drag
    - GlassButton with gel PULL stretch + COHESION sibling bridges, single signature GlassActionButton
      metaball droplet on #contact, radial-bend GlassCard (.cta__inner & .outcomes .metric back-plane),
@@ -28,6 +29,10 @@
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-contrast: more)")
       : null;
+  var coarsePointerMq =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(pointer: coarse)")
+      : null;
 
   function prefersReducedMotion() {
     return Boolean(reducedMotionMq && reducedMotionMq.matches);
@@ -37,6 +42,9 @@
       (reducedTransMq && reducedTransMq.matches) ||
       (moreContrastMq && moreContrastMq.matches)
     );
+  }
+  function isCoarsePointer() {
+    return Boolean(coarsePointerMq && coarsePointerMq.matches);
   }
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -55,9 +63,13 @@
   var activeLoopsMap = {};
   var motionStats = window.__THEODIC_MOTION__ || {
     activeLoops: 0,
+    activeTransitions: 0,
     webgl2Contexts: 0,
     activeNames: [],
   };
+  if (typeof motionStats.activeTransitions !== "number") {
+    motionStats.activeTransitions = 0;
+  }
   window.__THEODIC_MOTION__ = motionStats;
 
   function setLoopActive(name, on) {
@@ -721,70 +733,6 @@
     "}",
   ].join("\n");
 
-  // Bilal's glass-sweep.ts band/ring shader upgraded to WebGL2 #version 300 es
-  var SWEEP_BAND_FS = [
-    "#version 300 es",
-    "precision mediump float;",
-    "uniform vec2 uRes;",
-    "uniform float uTime, uProgress, uAlpha, uTight, uFrom, uEdge, uWake, uLine, uDots, uDpr, uLinger;",
-    "uniform vec2 uTravel, uOrigin;",
-    "uniform vec4 uUnder;",
-    "uniform float uUnderR, uUnderA, uDusk, uTones, uStops, uBrightness;",
-    "uniform vec3 uC0, uC1, uC2, uC3;",
-    "out vec4 outColor;",
-    "#define PI 3.14159265359",
-    "vec4 dusked(vec4 c) {",
-    "  if (uDusk <= 0.0) return c;",
-    "  vec2 at = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);",
-    "  float near = exp(-distance(at, uOrigin) / (0.45 * min(uRes.x, uRes.y)));",
-    "  return vec4(c.rgb, c.a + (1.0 - c.a) * uDusk * (1.0 - near));",
-    "}",
-    "void main() {",
-    "  vec2 uv = gl_FragCoord.xy / uRes;",
-    "  vec2 s = vec2(uv.x, 1.0 - uv.y);",
-    "  float clear = 1.0;",
-    "  if (uUnder.z > 0.0) {",
-    "    vec2 q = abs(s * uRes - uUnder.xy) - uUnder.zw + uUnderR;",
-    "    float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uUnderR;",
-    "    clear = mix(1.0, smoothstep(-0.5 * uDpr, 0.5 * uDpr, edge), uUnderA);",
-    "  }",
-    "  float pos = uTravel.x + uProgress * (uTravel.y - uTravel.x);",
-    "  float unit = uRes.y;",
-    "  vec2 at = s * uRes;",
-    "  float d = distance(at, uOrigin) / uRes.y - pos;",
-    "  float far = d * unit;",
-    "  float turn = atan(at.y - uOrigin.y, at.x - uOrigin.x) / (2.0 * PI);",
-    "  float uneven = 1.0 + uTones * (sin(turn * 2.0 * PI * 3.0 + uTime * 0.6) * 0.16 + sin(turn * 2.0 * PI * 7.0 - uTime * 0.4) * 0.07);",
-    "  float b = max(-far, 0.0) / (uWake * uneven);",
-    "  float a = max(far, 0.0) / (uWake * 0.3);",
-    "  vec3 wakeCol = b < 0.07 ? mix(uC3, uC2, b / 0.07) : b < 0.22 ? mix(uC2, uC1, (b - 0.07) / 0.15) : mix(uC1, uC0, clamp((b - 0.22) / 0.4, 0.0, 1.0));",
-    "  float wakeA = step(far, 0.0) * min(0.85 * exp(-b * 4.5) + 0.32 * (1.0 - smoothstep(0.35, 1.0, b)), 1.0);",
-    "  float hazeA = step(0.0, far) * 0.38 * exp(-a * a * 1.6);",
-    "  vec3 rgb = uC0 * 0.45 * hazeA + wakeCol * wakeA;",
-    "  float alpha = hazeA + wakeA;",
-    "  vec2 cell = floor(at / (16.0 * uDpr));",
-    "  float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);",
-    "  vec2 spot = (cell + 0.2 + 0.6 * vec2(fract(h * 17.0), fract(h * 71.0))) * 16.0 * uDpr;",
-    "  float speck = step(1.0 - uDots * 0.35, h) * (1.0 - smoothstep(0.5 * uDpr, 1.5 * uDpr, distance(at, spot)));",
-    "  speck *= (0.5 + 0.5 * sin(uTime * 3.0 + h * 40.0)) * step(far, 0.0) * (1.0 - smoothstep(0.1, 1.0, b));",
-    "  rgb = rgb * (1.0 - speck) + vec3(speck);",
-    "  alpha = alpha * (1.0 - speck) + speck;",
-    "  float behindIt = max(-d, 0.0);",
-    "  float inset = min(min(at.x, uRes.x - at.x), min(at.y, uRes.y - at.y)) / max(uEdge, 1.0);",
-    "  float age = clamp(behindIt / uLinger, 0.0, 1.0);",
-    "  vec3 rimCol = age < 0.12 ? mix(uC3, uC2, age / 0.12) : age < 0.4 ? mix(uC2, uC1, (age - 0.12) / 0.28) : mix(uC1, uC0, (age - 0.4) / 0.6);",
-    "  rimCol = mix(rimCol, uC0, clamp(inset * 0.6, 0.0, 1.0));",
-    "  float rimA = exp(-inset * inset) * smoothstep(0.0, 0.04, behindIt) * (1.0 - smoothstep(0.55, 1.0, age)) * step(0.5, uEdge);",
-    "  rgb = rgb * (1.0 - rimA) + rimCol * rimA;",
-    "  alpha = alpha * (1.0 - rimA) + rimA;",
-    "  float line = 0.85 * exp(-far * far / (uLine * uLine));",
-    "  rgb = rgb * (1.0 - line) + mix(uC3, vec3(1.0), 0.6) * line;",
-    "  alpha = alpha * (1.0 - line) + line;",
-    "  float k = min(uAlpha, 1.0);",
-    "  outColor = dusked(vec4(rgb * uBrightness * k, alpha * k) * clear);",
-    "}",
-  ].join("\n");
-
   // Translucent optical shockwave crest shader (pure additive caustic ripple — zero opaque page obscuration)
   var GATHER_LEAN_FS = [
     "#version 300 es",
@@ -1037,12 +985,6 @@
     return [d[0] / 255, d[1] / 255, d[2] / 255, d[3] / 255];
   }
 
-  function hexToRgb(hex) {
-    var clean = hex.replace("#", "");
-    var n = parseInt(clean, 16);
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-  }
-
   function setU(gl, u, name, fn) {
     var loc = u[name];
     if (loc !== null && loc !== undefined) fn(gl, loc);
@@ -1275,10 +1217,12 @@
   }
 
   /** Paints a faithful backdrop behind an element (section background, gradient, or live canvas). */
-  function paintBackdropBehind(canvas, hostEl, pad, dpr, themeHint) {
+  function paintBackdropBehind(canvas, hostEl, pad, dpr, themeHint, padYArg) {
+    var padX = pad;
+    var padY = padYArg !== undefined ? padYArg : pad;
     var rect = hostEl.getBoundingClientRect();
-    var tw = Math.max(4, rect.width + pad * 2);
-    var th = Math.max(4, rect.height + pad * 2);
+    var tw = Math.max(4, rect.width + padX * 2);
+    var th = Math.max(4, rect.height + padY * 2);
     canvas.width = Math.max(2, Math.round(tw * dpr));
     canvas.height = Math.max(2, Math.round(th * dpr));
     var ctx = canvas.getContext("2d");
@@ -1321,8 +1265,8 @@
       if (bgCvs && bgCvs.width > 0 && bgCvs.height > 0) {
         var cr = bgCvs.getBoundingClientRect();
         if (cr.width > 0 && cr.height > 0) {
-          var sx = ((rect.left - pad - cr.left) / cr.width) * bgCvs.width;
-          var sy = ((rect.top - pad - cr.top) / cr.height) * bgCvs.height;
+          var sx = ((rect.left - padX - cr.left) / cr.width) * bgCvs.width;
+          var sy = ((rect.top - padY - cr.top) / cr.height) * bgCvs.height;
           var sw = (tw / cr.width) * bgCvs.width;
           var sh = (th / cr.height) * bgCvs.height;
           try {
@@ -1435,31 +1379,31 @@
     var holdTimer = 0;
     var activePointerId = -1;
     var dragClientX = 0;
+    var quietGlide = false;
+    var glyphStale = false;
+    var preCommitLeft = null;
+    var resizeRaf = 0;
+    var pendingInstant = true;
+    var pendingQuiet = false;
+    var dirtyLocaleRedraw = false;
 
-    function paintTrackTextures() {
-      if (!eng || eng.lost || !backTex || !frontTex || !w || !h) return;
+    function inLocaleTransition() {
+      return document.documentElement.hasAttribute("data-locale-transition");
+    }
+
+    function paintTrackBack() {
+      if (!eng || eng.lost || !backTex || !w || !h) return null;
       var tw = w + MARGIN * 2;
       var th = h + MARGIN * 2;
       var pw = Math.max(2, Math.round(tw * dpr));
       var ph = Math.max(2, Math.round(th * dpr));
       backCanvas.width = pw;
       backCanvas.height = ph;
-      glyphCanvas.width = pw;
-      glyphCanvas.height = ph;
-      frontCanvas.width = pw;
-      frontCanvas.height = ph;
       var bctx = backCanvas.getContext("2d");
-      var gctx = glyphCanvas.getContext("2d");
-      var fctx = frontCanvas.getContext("2d");
-      if (!bctx || !gctx || !fctx) return;
+      if (!bctx) return null;
 
       bctx.save();
       bctx.scale(dpr, dpr);
-      gctx.save();
-      gctx.scale(dpr, dpr);
-      fctx.save();
-      fctx.scale(dpr, dpr);
-      fctx.clearRect(0, 0, tw, th);
 
       var dark = isDark();
       var grad = bctx.createLinearGradient(0, 0, tw, th);
@@ -1489,29 +1433,50 @@
         }
       }
 
+      bctx.restore();
+      eng.uploadTexture(backTex, backCanvas, true, true);
+      return { tw: tw, th: th, pw: pw, ph: ph, dark: dark };
+    }
+
+    function paintTrackTextures() {
+      var info = paintTrackBack();
+      if (!info || !frontTex) return;
+      glyphCanvas.width = info.pw;
+      glyphCanvas.height = info.ph;
+      frontCanvas.width = info.pw;
+      frontCanvas.height = info.ph;
+      var gctx = glyphCanvas.getContext("2d");
+      var fctx = frontCanvas.getContext("2d");
+      if (!gctx || !fctx) return;
+
+      gctx.save();
+      gctx.scale(dpr, dpr);
+      fctx.save();
+      fctx.scale(dpr, dpr);
+      fctx.clearRect(0, 0, info.tw, info.th);
+
       // Copy clean track surface to glyphCanvas, then paint REAL DOM glyphs ONLY onto glyphCanvas/frontCanvas
       // (used strictly while the magnifying lens lifts above labels during slide/drag; zero ghosting at rest!)
-      gctx.drawImage(backCanvas, 0, 0, tw, th);
+      gctx.drawImage(backCanvas, 0, 0, info.tw, info.th);
       var tRect = track.getBoundingClientRect();
       var originL = tRect.left + track.clientLeft - MARGIN - track.scrollLeft;
       var originT = tRect.top + track.clientTop - MARGIN;
       var inactiveInk =
         mode === "pipeline"
           ? "#5E5951"
-          : dark
+          : info.dark
             ? "rgba(247, 244, 238, 0.68)"
             : "#4A443D";
       var activeInk =
-        mode === "pipeline" ? "#171717" : dark ? "#FFFFFF" : "#171717";
+        mode === "pipeline" ? "#171717" : info.dark ? "#FFFFFF" : "#171717";
       drawTrackTextSnapshot(gctx, fctx, track, originL, originT, inactiveInk, activeInk);
 
-      bctx.restore();
       gctx.restore();
       fctx.restore();
 
-      eng.uploadTexture(backTex, backCanvas, true, true);
       if (glyphTex) eng.uploadTexture(glyphTex, glyphCanvas, true, true);
       eng.uploadTexture(frontTex, frontCanvas, false, true);
+      glyphStale = false;
     }
 
     function draw() {
@@ -1531,7 +1496,8 @@
 
       var dark = isDark();
       var travelClear = clamp(spClear.x, 0, 1);
-      var isTraveling = travelClear > 0.08;
+      var localeHold = mode !== "lang" && (glyphStale || inLocaleTransition());
+      var isTraveling = !localeHold && travelClear > 0.08;
       // Lift glass canvas OVER real DOM glyphs ONLY while actively sliding/dragging (zero double-vision at rest!)
       canvas.style.zIndex = isTraveling ? "5" : "1";
 
@@ -1660,7 +1626,7 @@
       }
     }
 
-    function sync(instant) {
+    function sync(instant, quiet) {
       var el = pickTargetEl();
       if (!el) {
         hasActive = false;
@@ -1674,6 +1640,7 @@
 
       if (!hasActive || instant || prefersReducedMotion()) {
         hasActive = true;
+        quietGlide = false;
         spX.x = box.x; spX.v = 0;
         spY.x = box.y; spY.v = 0;
         spW.x = box.w; spW.v = 0;
@@ -1685,10 +1652,16 @@
       }
 
       hasActive = true;
-      if (moved) {
-        // Lift into crystal-clear refracting droplet while traveling
-        spClear.v += 10;
-        triggerLandingGlow();
+      if ((quiet || glyphStale) && mode !== "lang") {
+        // Locale reflow or stale glyphTex glides smoothly frosted (never lifts lens over stale glyphs)
+        quietGlide = true;
+      } else if (!quiet) {
+        quietGlide = false;
+        if (moved) {
+          // Lift into crystal-clear refracting droplet while traveling
+          spClear.v += 10;
+          triggerLandingGlow();
+        }
       }
       schedule();
     }
@@ -1707,7 +1680,8 @@
       var m5 = stepSpring(spPress, isHolding || isDragging ? 1 : 0, SPRINGS.press, dt);
 
       var speed = Math.abs(spX.v);
-      var wantClear = isHolding || isDragging || speed > 32 ? 1 : 0;
+      var localeHold = mode !== "lang" && (glyphStale || inLocaleTransition());
+      var wantClear = !localeHold && (isHolding || isDragging || (!quietGlide && speed > 32)) ? 1 : 0;
       var m6 = stepSpring(spClear, wantClear, SPRINGS.press, dt);
 
       var glowActive = false;
@@ -1727,13 +1701,21 @@
       if (m1 || m2 || m3 || m4 || m5 || m6 || glowActive || isHolding || isDragging) {
         rafId = requestAnimationFrame(step);
       } else {
+        quietGlide = false;
         setLoopActive(loopKey, false);
       }
     }
 
-    function resize(instant) {
+    function resize(instant, quiet) {
       var rect = track.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
+      var isOnScreen = rect.bottom > -40 && rect.top < (window.innerHeight || 900) + 40;
+      if (quiet && !isOnScreen) {
+        dirtyLocaleRedraw = true;
+        preCommitLeft = null;
+        return;
+      }
+      dirtyLocaleRedraw = false;
       if (mode === "pipeline") {
         var steps = track.querySelectorAll(".step");
         var lastStep = steps.length ? steps[steps.length - 1] : null;
@@ -1747,10 +1729,36 @@
         h = track.clientHeight || rect.height;
       }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round((w + MARGIN * 2) * dpr);
-      canvas.height = Math.round((h + MARGIN * 2) * dpr);
-      paintTrackTextures();
-      sync(instant !== false);
+      var nw = Math.round((w + MARGIN * 2) * dpr);
+      var nh = Math.round((h + MARGIN * 2) * dpr);
+      if (canvas.width !== nw) canvas.width = nw;
+      if (canvas.height !== nh) canvas.height = nh;
+      if (quiet && hasActive && preCommitLeft !== null && Math.abs(preCommitLeft - rect.left) > 0.5) {
+        spX.x += preCommitLeft - rect.left;
+      }
+      if (quiet) preCommitLeft = null;
+      if (!quiet) {
+        paintTrackTextures();
+      } else {
+        // Keep backTex matched to new track dimensions without DOM reads or glyph baking
+        paintTrackBack();
+      }
+      sync(instant !== false, Boolean(quiet));
+      draw();
+    }
+
+    function scheduleResize(instant, quiet) {
+      if (!instant) pendingInstant = false;
+      if (quiet) pendingQuiet = true;
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = 0;
+        var inst = pendingInstant;
+        var q = pendingQuiet;
+        pendingInstant = true;
+        pendingQuiet = false;
+        resize(inst, q);
+      });
     }
 
     // Cursor light direction & press-hold-drag scrubbing
@@ -1886,14 +1894,44 @@
     }
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { resize(true); });
+      document.fonts.ready.then(function () { scheduleResize(true, false); });
     }
+    window.addEventListener("theodic:localeprecommit", function () {
+      if (mode === "lang") return;
+      var r = track.getBoundingClientRect();
+      preCommitLeft = r.width >= 10 ? r.left : null;
+    });
     window.addEventListener("theodic:langchange", function () {
-      requestAnimationFrame(function () { resize(mode !== "lang"); });
+      if (mode === "lang") return;
+      glyphStale = true;
+      if (inLocaleTransition()) {
+        if (resizeRaf) {
+          cancelAnimationFrame(resizeRaf);
+          resizeRaf = 0;
+        }
+        pendingInstant = true;
+        pendingQuiet = false;
+        resize(false, true);
+      } else {
+        scheduleResize(true, false);
+      }
+    });
+    window.addEventListener("theodic:localesettle", function () {
+      preCommitLeft = null;
+      if (!eng || eng.lost || !backTex) return;
+      if (dirtyLocaleRedraw) {
+        dirtyLocaleRedraw = false;
+        resize(true, false);
+      } else {
+        paintTrackTextures();
+        sync(false, true);
+        draw();
+      }
     });
     window.addEventListener("theodic:navtheme", function () {
       if (!eng || eng.lost || !backTex) return;
-      paintTrackTextures();
+      if (glyphStale) paintTrackBack();
+      else paintTrackTextures();
       draw();
     });
     if (reducedTransMq && reducedTransMq.addEventListener) {
@@ -1903,9 +1941,12 @@
       moreContrastMq.addEventListener("change", function () { updateReady(); draw(); });
     }
     if (typeof ResizeObserver === "function") {
-      new ResizeObserver(function () { resize(true); }).observe(track);
+      new ResizeObserver(function () {
+        if (inLocaleTransition()) scheduleResize(false, true);
+        else scheduleResize(true, false);
+      }).observe(track);
     }
-    requestAnimationFrame(function () { resize(true); });
+    requestAnimationFrame(function () { resize(true, false); });
   }
 
   /* =========================================================================
@@ -2152,6 +2193,7 @@
         },
       });
     }
+    var dirtyLang = false;
     if (typeof IntersectionObserver === "function") {
       new IntersectionObserver(function (entries) {
         isVisible = Boolean(entries[0] && entries[0].isIntersecting);
@@ -2159,13 +2201,23 @@
           cancelAnimationFrame(rafId);
           rafId = 0;
           setLoopActive("lens", false);
+        } else if (isVisible && dirtyLang) {
+          dirtyLang = false;
+          updateSize();
         }
       }, { rootMargin: "120px" }).observe(canvas);
     }
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(updateSize).observe(canvas);
     }
-    window.addEventListener("theodic:langchange", updateSize);
+    window.addEventListener("theodic:langchange", function () {
+      if (!isVisible) {
+        dirtyLang = true;
+        return;
+      }
+      dirtyLang = false;
+      updateSize();
+    });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(updateSize);
     }
@@ -2215,6 +2267,9 @@
 
     var w = 120;
     var h = 44;
+    var canvasW = 120;
+    var padX = pad;
+    var hasSized = false;
     var dpr = 1;
     var spHoverX = { x: 0, v: 0 };
     var spHoverY = { x: 0, v: 0 };
@@ -2223,6 +2278,12 @@
     var spPullY = { x: 0, v: 0 };
     var spDrop = { x: isAction ? 1 : 0, v: 0 }; // 1 = droplet apart, 0 = merged into body
     var spPulse = { x: 0, v: 0 };
+    var spBodyW = { x: 0, v: 0 };
+    var spBodyDX = { x: 0, v: 0 };
+    var preCX = null;
+    var preOffsetTop = null;
+    var resizeRaf = 0;
+    var dirtyLocaleRedraw = false;
 
     var isHover = false;
     var isDown = false;
@@ -2247,7 +2308,19 @@
     var inst = {
       el: el,
       material: material,
-      getRect: function () { return el.getBoundingClientRect(); },
+      getRect: function () {
+        var r = el.getBoundingClientRect();
+        if (Math.abs(spBodyDX.x) < 0.05) return r;
+        return {
+          left: r.left + spBodyDX.x,
+          right: r.right + spBodyDX.x,
+          top: r.top,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      },
+      getVisualWidth: function () { return spBodyW.x > 10 ? spBodyW.x : el.getBoundingClientRect().width; },
       getColor: function () { return fillRgb; },
       getGlow: function () { return [lightX, lightY, Math.max(24, h * glowReach), glowAmt]; },
       getLight: function () { return [lightX, lightY, clamp(Math.max(w, h) * LIGHT.size, LIGHT.sizeMin, LIGHT.sizeMax), lightAmt * (darkSurface ? LIGHT.strengthDark : LIGHT.strength)]; },
@@ -2298,28 +2371,30 @@
 
     function paintBack() {
       if (material !== "clear" || !backTex || !eng || eng.lost) return;
-      paintBackdropBehind(bgCanvas, el, pad, dpr, darkSurface ? "dark" : "light");
+      paintBackdropBehind(bgCanvas, el, padX, dpr, darkSurface ? "dark" : "light", pad);
       eng.uploadTexture(backTex, bgCanvas, true, true);
     }
 
     function collectNears() {
       if (!config.group || config.group.length < 2) return [];
-      var mine = el.getBoundingClientRect();
+      var mine = inst.getRect();
+      var myW = spBodyW.x > 10 ? spBodyW.x : mine.width;
       var nears = [];
       for (var i = 0; i < config.group.length; i++) {
         var other = config.group[i];
         if (other === inst) continue;
         var oRect = other.getRect();
+        var oW = other.getVisualWidth ? other.getVisualWidth() : oRect.width;
         var dx = (oRect.left + oRect.width * 0.5) - (mine.left + mine.width * 0.5);
         var dy = (oRect.top + oRect.height * 0.5) - (mine.top + mine.height * 0.5);
-        var gapX = Math.abs(dx) - (mine.width + oRect.width) * 0.5;
+        var gapX = Math.abs(dx) - (myW + oW) * 0.5;
         var gapY = Math.abs(dy) - (mine.height + oRect.height) * 0.5;
         var gap = Math.max(gapX, gapY);
         var reach = clamp(Math.min(mine.height, oRect.height) * COHESION.reach, COHESION.reachMin, COHESION.reachMax) * 2.5;
         if (gap < reach) {
           var k = clamp((1 - gap / reach) * 14, 1.5, 14);
           var join = clamp(1 - gap / (reach * 0.5), 0, 1) * COHESION.light;
-          var ohw = oRect.width * 0.5;
+          var ohw = oW * 0.5;
           var ohh = oRect.height * 0.5;
           nears.push({
             dx: dx,
@@ -2384,13 +2459,16 @@
       var orbW = isAction ? (orbEl && orbEl.offsetWidth > 16 ? orbEl.offsetWidth : Math.min(h, 40)) : 0;
       var dropGap = 10;
       var dropRadius = orbW * 0.5;
-      var bodyW = isAction ? Math.max(80, w - (orbW + dropGap) * dropApart) : w;
+      var curW = spBodyW.x > 10 ? spBodyW.x : w;
+      var bodyW = isAction ? Math.max(80, curW - (orbW + dropGap) * dropApart) : curW;
       var hw = (bodyW * 0.5) * sx;
       var hh = (h * 0.5) * sy;
-      var cx = pad + w * 0.5;
+      var cx = padX + w * 0.5 + spBodyDX.x;
       var cy = pad + h * 0.5;
       var bodyOffsetX = isAction ? -((orbW + dropGap) * 0.5) * dropApart : 0;
-      var dropCenterX = isAction ? (w * 0.5 - orbW * 0.5 - 4) : 0;
+      var dropCenterX = isAction
+        ? (orbEl ? orbEl.offsetLeft + orbW * 0.5 - w * 0.5 - spBodyDX.x : curW * 0.5 - orbW * 0.5 - 4)
+        : 0;
       var dropBridge = isAction ? lerp(2.0, 12.0, Math.sin(dropApart * Math.PI)) : 0;
 
       if (orbEl) {
@@ -2415,7 +2493,7 @@
         textured: isClear,
         backTex: backTex,
         aroundTex: backTex,
-        aroundBox: [0, 0, w + pad * 2, h + pad * 2],
+        aroundBox: [0, 0, w + padX * 2, h + pad * 2],
         aroundScale: dpr,
         mirror: isClear,
         surface: surfRgb,
@@ -2464,6 +2542,8 @@
         ? stepSpring(spDrop, dropTarget, dropTarget === 0 ? SPRINGS.dropletIn : SPRINGS.dropletOut, dt)
         : false;
       var m7 = stepSpring(spPulse, 0, SPRINGS.press, dt);
+      var m8 = hasSized ? stepSpring(spBodyW, w, SPRINGS.slide, dt) : false;
+      var m9 = hasSized ? stepSpring(spBodyDX, 0, SPRINGS.slide, dt) : false;
 
       var lTarget = isDown ? 1 : 0;
       lightAmt += (lTarget - lightAmt) * (1 - Math.exp(-(isDown ? 20 : 6) * dt));
@@ -2480,17 +2560,30 @@
 
       draw();
 
-      // Wake cohesion siblings while pulling so bridges update symmetrically
-      if (config.group && (Math.abs(spPullX.x) > 0.2 || Math.abs(spPullY.x) > 0.2 || glowAmt > 0.05)) {
+      // Wake cohesion siblings while pulling or morphing width/position so bridges update symmetrically
+      if (config.group && (Math.abs(spPullX.x) > 0.2 || Math.abs(spPullY.x) > 0.2 || glowAmt > 0.05 || m8 || m9)) {
         for (var i = 0; i < config.group.length; i++) {
           if (config.group[i] !== inst) config.group[i].wake();
         }
       }
 
-      if (m1 || m2 || m3 || m4 || m5 || m6 || m7 || glowAmt > 0 || lightAmt !== lTarget) {
+      if (m1 || m2 || m3 || m4 || m5 || m6 || m7 || m8 || m9 || glowAmt > 0 || lightAmt !== lTarget) {
         rafId = requestAnimationFrame(tick);
       } else {
         setLoopActive(loopKey, false);
+        if (Math.abs(canvasW - w) > 0.5) {
+          canvasW = w;
+          padX = pad;
+          var tw = Math.round((w + pad * 2) * dpr);
+          var th = Math.round((h + pad * 2) * dpr);
+          if (canvas.width !== tw) canvas.width = tw;
+          if (canvas.height !== th) canvas.height = th;
+          canvas.style.left = "-" + pad + "px";
+          canvas.style.right = "-" + pad + "px";
+          canvas.style.width = "calc(100% + " + pad * 2 + "px)";
+          paintBack();
+          draw();
+        }
       }
     }
 
@@ -2507,17 +2600,83 @@
     function resize() {
       var rect = el.getBoundingClientRect();
       if (rect.width < 12 || rect.height < 12) return;
+      var inLocale = document.documentElement.hasAttribute("data-locale-transition");
+      var isOnScreen = rect.bottom > -40 && rect.top < (window.innerHeight || 900) + 40;
+      if (inLocale && !isOnScreen) {
+        dirtyLocaleRedraw = true;
+        preCX = null;
+        preOffsetTop = null;
+        spBodyDX.x = 0;
+        spBodyDX.v = 0;
+        return;
+      }
+      var newCX = rect.left + rect.width * 0.5;
+      var curRowTop = el.parentElement ? rect.top - el.parentElement.getBoundingClientRect().top : el.offsetTop;
+      var wrappedRow = preOffsetTop !== null && Math.abs(curRowTop - preOffsetTop) > 1;
+      var dxShift = !wrappedRow && preCX !== null ? preCX - newCX : 0;
+      if (
+        inLocale &&
+        hasSized &&
+        Math.abs(rect.width - w) < 0.5 &&
+        Math.abs(rect.height - h) < 0.5 &&
+        Math.abs(dxShift) < 0.5
+      ) {
+        preCX = null;
+        preOffsetTop = null;
+        return;
+      }
+      dirtyLocaleRedraw = false;
+      var prevW = w;
       w = rect.width;
       h = rect.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round((w + pad * 2) * dpr);
-      canvas.height = Math.round((h + pad * 2) * dpr);
-      canvas.style.inset = "-" + pad + "px";
-      canvas.style.width = "calc(100% + " + pad * 2 + "px)";
+
+      if (!hasSized || !inLocale || prefersReducedMotion()) {
+        hasSized = true;
+        spBodyW.x = w;
+        spBodyW.v = 0;
+        spBodyDX.x = 0;
+        spBodyDX.v = 0;
+      } else {
+        if (Math.abs(w - prevW) >= 1) {
+          if (spBodyW.x <= 10) spBodyW.x = prevW;
+        } else if (Math.abs(spBodyW.x - w) < 1) {
+          spBodyW.x = w;
+          spBodyW.v = 0;
+        }
+        if (Math.abs(dxShift) > 0.5) {
+          spBodyDX.x += dxShift;
+        }
+      }
+      preCX = null;
+      preOffsetTop = null;
+
+      canvasW = Math.max(spBodyW.x, w) + 2 * Math.abs(spBodyDX.x);
+      padX = pad + Math.max(0, (canvasW - w) * 0.5);
+      var nw = Math.round((w + padX * 2) * dpr);
+      var nh = Math.round((h + pad * 2) * dpr);
+      if (canvas.width !== nw) canvas.width = nw;
+      if (canvas.height !== nh) canvas.height = nh;
+      canvas.style.left = "-" + padX.toFixed(1) + "px";
+      canvas.style.right = "-" + padX.toFixed(1) + "px";
+      canvas.style.top = "-" + pad + "px";
+      canvas.style.bottom = "-" + pad + "px";
+      canvas.style.width = "calc(100% + " + (padX * 2).toFixed(1) + "px)";
       canvas.style.height = "calc(100% + " + pad * 2 + "px)";
       updateReady();
       paintBack();
       draw();
+      if ((Math.abs(spBodyW.x - w) > 0.4 || Math.abs(spBodyDX.x) > 0.4) && !prefersReducedMotion()) {
+        schedule();
+      }
+    }
+
+    function scheduleResize() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = 0;
+        resize();
+      });
     }
 
     el.addEventListener("pointerenter", function () { isHover = true; schedule(); });
@@ -2583,11 +2742,35 @@
         draw();
       });
     }
+    window.addEventListener("theodic:localeprecommit", function () {
+      var r = el.getBoundingClientRect();
+      var onScreen = r.width >= 12 && r.bottom > -40 && r.top < (window.innerHeight || 900) + 40;
+      preCX = onScreen ? r.left + r.width * 0.5 : null;
+      preOffsetTop = onScreen
+        ? (el.parentElement ? r.top - el.parentElement.getBoundingClientRect().top : el.offsetTop)
+        : null;
+    });
     window.addEventListener("theodic:langchange", function () {
-      requestAnimationFrame(resize);
+      if (preCX !== null && document.documentElement.hasAttribute("data-locale-transition")) {
+        if (resizeRaf) {
+          cancelAnimationFrame(resizeRaf);
+          resizeRaf = 0;
+        }
+        resize();
+      } else {
+        scheduleResize();
+      }
+    });
+    window.addEventListener("theodic:localesettle", function () {
+      preCX = null;
+      preOffsetTop = null;
+      if (dirtyLocaleRedraw) {
+        dirtyLocaleRedraw = false;
+        scheduleResize();
+      }
     });
     if (typeof ResizeObserver === "function") {
-      new ResizeObserver(resize).observe(el);
+      new ResizeObserver(scheduleResize).observe(el);
     }
     eng.onContextEvent({
       onLost: function () { updateReady(); },
@@ -2622,6 +2805,7 @@
     var bgCanvas = document.createElement("canvas");
     var backTex = eng.gl.createTexture();
     var dpr = 1;
+    var dirtyLocaleRedraw = false;
 
     function draw() {
       if (!dispCtx || !eng || eng.lost || !backTex || prefersReducedTransparency()) {
@@ -2631,6 +2815,12 @@
       }
       var rect = el.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) return;
+      var isOnScreen = rect.bottom > -40 && rect.top < (window.innerHeight || 900) + 40;
+      if (!isOnScreen && document.documentElement.hasAttribute("data-locale-transition")) {
+        dirtyLocaleRedraw = true;
+        return;
+      }
+      dirtyLocaleRedraw = false;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       var pw = Math.round(rect.width * dpr);
       var ph = Math.round(rect.height * dpr);
@@ -2693,6 +2883,12 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(draw).observe(el);
     }
+    window.addEventListener("theodic:localesettle", function () {
+      if (dirtyLocaleRedraw) {
+        dirtyLocaleRedraw = false;
+        requestAnimationFrame(draw);
+      }
+    });
     if (opts.liveOnHover) {
       el.addEventListener("pointerenter", draw);
     }
@@ -2793,194 +2989,640 @@
     requestAnimationFrame(frame);
   }
 
-  var LANG_PALETTES = {
-    en: ["#102D5E", "#1B4F9C", "#5E95E8", "#DCEBFF"],
-    "zh-HK": ["#5B3E17", "#9C6F2B", "#D9B06C", "#FAF1DF"],
-    "zh-CN": ["#0F4A33", "#1E6F4E", "#4EBA8D", "#D9F7EA"],
-  };
+  /* =========================================================================
+     9b. Architectural Edition Refocus — Luxury Editorial Language Choreography
+         One unified editorial idea: the physical architecture never moves, the
+         switcher's liquid-glass pill is the only material that travels, and
+         visible typography is re-set cleanly in place across three tiers:
+         - Display (.line > span): pure aperture mask travel (0 -118% / 0 118%), zero blur
+         - Text (h2/h3/p/li/td): subtle 0.12em optical rack-focus (omitted on coarse/RT)
+         - Controls (nav, buttons, chips, pipeline steps): crisp opacity & micro-settle, zero blur
+         Uses individual `translate` (never overwrites scroll/3D `transform`),
+         preserves document-space reading anchor without smooth glide, crossfades
+         localized 2D canvases with subpixel accuracy, FLIP-centers Hero without
+         mid-reveal snap, and handles rapid re-clicks & reversal smoothly.
+     ========================================================================= */
+  var localeSeq = 0;
+  var localePhase = "idle"; // "idle" | "out" | "reversing" | "in"
+  var localeCommittedLang = "";
+  var localeTargetLang = "";
+  var localePendingApply = null;
+  var localeScrollAnchor = null;
+  var heroFlipAnim = null; // kept outside activeLocaleAnims so freeze/cancel never snap .hero__copy
+  var activeLocaleAnims = [];
+  var activeLocaleGhosts = [];
+  var localeSwapTimer = 0;
+  var localeSettleTimer = 0;
 
-  var sweepStyleInjected = false;
-  function ensureSweepCss() {
-    if (sweepStyleInjected) return;
-    sweepStyleInjected = true;
-    var s = document.createElement("style");
-    s.textContent =
-      "html[data-sweep]{view-transition-name:root!important}" +
-      "html[data-sweep] [data-sweep-band]{view-transition-name:sweep-band!important}" +
-      "html[data-sweep]::view-transition{pointer-events:none}" +
-      "html[data-sweep]::view-transition-old(root){animation:none;mix-blend-mode:normal;opacity:1;z-index:2}" +
-      "html[data-sweep]::view-transition-new(root){animation:none;mix-blend-mode:normal;opacity:1;z-index:1}" +
-      "html[data-sweep]::view-transition-group(sweep-band){z-index:2147483646;animation:none}" +
-      "html[data-sweep]::view-transition-old(sweep-band){display:none}";
-    document.head.appendChild(s);
+  function getPendingLang() {
+    return localePhase === "out" || localePhase === "reversing" ? localeTargetLang : "";
   }
 
-  var activeSweepCancel = null;
+  function setLangPressed(langCode) {
+    document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang-btn") === langCode));
+    });
+  }
+
+  function clearLocaleGhosts() {
+    for (var i = 0; i < activeLocaleGhosts.length; i++) {
+      try {
+        if (activeLocaleGhosts[i].parentNode) {
+          activeLocaleGhosts[i].parentNode.removeChild(activeLocaleGhosts[i]);
+        }
+      } catch (_e) {}
+    }
+    activeLocaleGhosts.length = 0;
+  }
+
+  function cancelActiveLocaleTransition(abortAll) {
+    var wasTransitioning = document.documentElement.hasAttribute("data-locale-transition");
+    clearTimeout(localeSwapTimer);
+    clearTimeout(localeSettleTimer);
+    localeSwapTimer = 0;
+    localeSettleTimer = 0;
+    for (var i = 0; i < activeLocaleAnims.length; i++) {
+      try { activeLocaleAnims[i].cancel(); } catch (_e) {}
+    }
+    activeLocaleAnims.length = 0;
+    if (abortAll) {
+      if (heroFlipAnim) {
+        try { heroFlipAnim.cancel(); } catch (_e) {}
+        heroFlipAnim = null;
+      }
+      clearLocaleGhosts();
+    }
+    localePhase = "idle";
+    localeTargetLang = "";
+    localePendingApply = null;
+    localeScrollAnchor = null;
+    document.documentElement.removeAttribute("data-locale-transition");
+    motionStats.activeTransitions = 0;
+    if (wasTransitioning) {
+      window.dispatchEvent(new CustomEvent("theodic:localesettle"));
+    }
+  }
+
+  function freezeLocaleAnims() {
+    var frozen = new Map();
+    var targets = [];
+    for (var i = 0; i < activeLocaleAnims.length; i++) {
+      var eff = activeLocaleAnims[i].effect;
+      var el = eff && eff.target;
+      if (el && el.isConnected && !frozen.has(el)) {
+        targets.push(el);
+        frozen.set(el, null);
+      }
+    }
+    // Single batched read pass before any cancel() mutation to avoid layout thrash
+    for (var j = 0; j < targets.length; j++) {
+      var cs = getComputedStyle(targets[j]);
+      var op = parseFloat(cs.opacity);
+      frozen.set(targets[j], {
+        opacity: isNaN(op) ? 1 : op,
+        translate: cs.translate && cs.translate !== "none" ? cs.translate : "0 0",
+        filter: cs.filter && cs.filter !== "none" ? cs.filter : "",
+      });
+    }
+    clearTimeout(localeSwapTimer);
+    clearTimeout(localeSettleTimer);
+    localeSwapTimer = 0;
+    localeSettleTimer = 0;
+    for (var k = 0; k < activeLocaleAnims.length; k++) {
+      try { activeLocaleAnims[k].cancel(); } catch (_e) {}
+    }
+    activeLocaleAnims.length = 0;
+    // Leave ghost canvases and heroFlipAnim untouched so neither pops mid-flight
+    return frozen;
+  }
+
+  function freezeRunningCssEntrances(targets) {
+    var cssTargets = [];
+    var cssAnims = [];
+    var all = targets.lines.concat(targets.controls, targets.editorial);
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i].el;
+      if (typeof el.getAnimations !== "function") continue;
+      var anims = el.getAnimations();
+      var hasCss = false;
+      for (var j = 0; j < anims.length; j++) {
+        if (typeof CSSAnimation === "function" && anims[j] instanceof CSSAnimation && anims[j].playState === "running") {
+          cssAnims.push(anims[j]);
+          hasCss = true;
+        }
+      }
+      if (hasCss) cssTargets.push(el);
+    }
+    if (!cssTargets.length) return null;
+    // Batched read before calling finish() so first-2.1s Hero entrance hands off seamlessly
+    var map = new Map();
+    for (var r = 0; r < cssTargets.length; r++) {
+      var cs = getComputedStyle(cssTargets[r]);
+      var op = parseFloat(cs.opacity);
+      map.set(cssTargets[r], {
+        opacity: isNaN(op) ? 1 : op,
+        translate: cs.translate && cs.translate !== "none" ? cs.translate : "0 0",
+        filter: cs.filter && cs.filter !== "none" ? cs.filter : "",
+      });
+    }
+    for (var f = 0; f < cssAnims.length; f++) {
+      try { cssAnims[f].finish(); } catch (_e) {}
+    }
+    return map;
+  }
+
+  function isElVisibleInViewport(el, vh) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest(".sr-only, [aria-hidden='true'], .lang-switch")) return false;
+    if (el.closest("[data-reveal]:not(.is-in)")) return false;
+    var r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    return r.bottom > -24 && r.top < vh + 24;
+  }
+
+  function collectVisibleLocaleTargets() {
+    var vh = window.innerHeight || 900;
+    var seen = new Set();
+    var lines = [];
+    var controls = [];
+    var editorial = [];
+
+    // Pre-filter by top-level landmark/section rects so off-screen content-visibility:auto
+    // sections never suffer forced layout during locale switches.
+    var containers = document.querySelectorAll("header[data-nav], #mobile-nav, section, footer");
+    var visibleNodes = [];
+    for (var s = 0; s < containers.length; s++) {
+      var cr = containers[s].getBoundingClientRect();
+      if (cr.width < 1 || cr.height < 1 || cr.bottom < -60 || cr.top > vh + 60) continue;
+      var inner = containers[s].querySelectorAll("[data-i18n]");
+      for (var n = 0; n < inner.length; n++) visibleNodes.push(inner[n]);
+    }
+
+    for (var i = 0; i < visibleNodes.length; i++) {
+      var el = visibleNodes[i];
+      if (!isElVisibleInViewport(el, vh)) continue;
+
+      // Tier 1: Display — architectural line apertures (.line > span)
+      var lineParent = el.parentElement;
+      if (lineParent && lineParent.classList.contains("line") && el.tagName === "SPAN") {
+        if (!seen.has(el)) {
+          seen.add(el);
+          lines.push({ el: el, top: el.getBoundingClientRect().top });
+        }
+        continue;
+      }
+
+      // Tier 2a: Bilal liquid-glass buttons — fade every foreground child (label + arrows/orbs) in unison
+      var glassBtn = el.closest(".lg-btn");
+      if (glassBtn) {
+        var children = glassBtn.children;
+        for (var ci = 0; ci < children.length; ci++) {
+          var child = children[ci];
+          if (child.classList.contains("lg-btn-canvas")) continue;
+          if (!seen.has(child)) {
+            seen.add(child);
+            controls.push({ el: child, top: child.getBoundingClientRect().top });
+          }
+        }
+        continue;
+      }
+
+      // Tier 2b: Header links, chips/tags, non-WebGL buttons, pipeline step labels, burger & drawer
+      var bgChipOrBtn = el.closest(".tag, .btn");
+      if (
+        el.closest(".nav__links") ||
+        el.closest(".nav__burger") ||
+        el.closest(".mobile-drawer") ||
+        el.classList.contains("step__name") ||
+        bgChipOrBtn
+      ) {
+        // Animate the inner text-only wrapper when present so chip/link/button backgrounds never blink
+        var host = bgChipOrBtn || el;
+        var innerLbl = el.querySelector(":scope > .lg-btn__label");
+        if (innerLbl) {
+          if (!seen.has(innerLbl)) {
+            seen.add(innerLbl);
+            controls.push({ el: innerLbl, top: innerLbl.getBoundingClientRect().top });
+          }
+        } else if (bgChipOrBtn && bgChipOrBtn.children.length > 0) {
+          for (var bi = 0; bi < bgChipOrBtn.children.length; bi++) {
+            var bChild = bgChipOrBtn.children[bi];
+            if (!seen.has(bChild)) {
+              seen.add(bChild);
+              controls.push({ el: bChild, top: bChild.getBoundingClientRect().top });
+            }
+          }
+        } else if (!seen.has(host)) {
+          seen.add(host);
+          controls.push({ el: host, top: host.getBoundingClientRect().top });
+        }
+        continue;
+      }
+
+      // Tier 3: Editorial text — promote inline spans to their unified block container
+      var target = el;
+      var st = getComputedStyle(el);
+      if (st.display === "inline") {
+        var block = el.closest("h1, h2, h3, h4, p, li, th, td, caption, figcaption, a, button");
+        if (block && !block.classList.contains("lg-btn") && !block.classList.contains("line")) {
+          target = block;
+        }
+      }
+      if (seen.has(target)) continue;
+
+      // Two-directional ancestor guard: skip if ancestor already collected; evict collected descendants
+      var ancestorSeen = false;
+      var cur = target.parentElement;
+      while (cur && cur !== document.body) {
+        if (seen.has(cur)) { ancestorSeen = true; break; }
+        cur = cur.parentElement;
+      }
+      if (ancestorSeen) continue;
+
+      for (var d = editorial.length - 1; d >= 0; d--) {
+        if (target.contains(editorial[d].el)) {
+          seen.delete(editorial[d].el);
+          editorial.splice(d, 1);
+        }
+      }
+
+      seen.add(target);
+      var tStyle = target === el ? st : getComputedStyle(target);
+      editorial.push({
+        el: target,
+        top: target.getBoundingClientRect().top,
+        fs: parseFloat(tStyle.fontSize) || 16,
+      });
+    }
+
+    lines.sort(function (a, b) { return a.top - b.top; });
+    controls.sort(function (a, b) { return a.top - b.top; });
+    editorial.sort(function (a, b) { return a.top - b.top; });
+    return { lines: lines, controls: controls, editorial: editorial, vh: vh };
+  }
+
+  function ghostCanvas(c) {
+    if (!c || !c.parentNode || c.width < 2 || c.height < 2) return;
+    if (getComputedStyle(c.parentNode).position === "static") {
+      c.parentNode.style.position = "relative";
+    }
+    var g = document.createElement("canvas");
+    g.width = c.width;
+    g.height = c.height;
+    var gctx = g.getContext("2d");
+    if (!gctx) return;
+    try {
+      gctx.drawImage(c, 0, 0);
+    } catch (_e) {
+      return;
+    }
+    var cs = getComputedStyle(c);
+    g.className = "lg-locale-ghost";
+    g.setAttribute("aria-hidden", "true");
+    g.style.cssText =
+      "position:absolute;pointer-events:none;z-index:4;left:0;top:0;width:100%;height:" +
+      cs.height + ";";
+    c.after(g);
+    activeLocaleGhosts.push(g);
+    // Ghost crossfade manages its own lifecycle outside activeLocaleAnims so rapid clicks never pop it
+    var a = g.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration: 320, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+    );
+    a.onfinish = a.oncancel = function () {
+      if (g.parentNode) g.parentNode.removeChild(g);
+      var idx = activeLocaleGhosts.indexOf(g);
+      if (idx >= 0) activeLocaleGhosts.splice(idx, 1);
+    };
+  }
 
   function sweepLanguage(triggerEl, langCode, applyFn) {
-    if (activeSweepCancel) {
-      activeSweepCancel();
-      activeSweepCancel = null;
-    }
-    if (
-      prefersReducedMotion() ||
-      prefersReducedTransparency() ||
-      typeof document.startViewTransition !== "function"
-    ) {
-      applyFn();
-      return;
-    }
-    var eng = getSharedWebGL2();
-    var prog = eng && !eng.lost ? eng.getProgram("sweep_band", SWEEP_BAND_FS, BILAL_VS) : null;
-    if (!eng || !prog) {
-      applyFn();
-      return;
-    }
-
-    ensureSweepCss();
-    var u = eng.getUniformMap("sweep_band", prog);
-    var gl = eng.gl;
-    var rect = triggerEl ? triggerEl.getBoundingClientRect() : { left: window.innerWidth * 0.8, top: 28, width: 34, height: 28 };
-    var ox = rect.left + rect.width * 0.5;
-    var oy = rect.top + rect.height * 0.5;
-    var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    var pw = Math.round(vw * dpr);
-    var ph = Math.round(vh * dpr);
-
-    var colors = (LANG_PALETTES[langCode] || LANG_PALETTES.en).map(hexToRgb);
-    var bandCanvas = document.createElement("canvas");
-    bandCanvas.className = "lg-sweep-overlay";
-    bandCanvas.setAttribute("data-sweep-band", "");
-    bandCanvas.setAttribute("aria-hidden", "true");
-    bandCanvas.width = pw;
-    bandCanvas.height = ph;
-    var bctx = bandCanvas.getContext("2d");
-
-    document.documentElement.setAttribute("data-sweep", "");
-    document.body.appendChild(bandCanvas);
-
-    var maxDist = Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy));
-    var endScreens = maxDist / Math.max(vh, 1) + 0.14;
-    var durationMs = 520;
-    var start = 0;
-    var cancelled = false;
-    var vt = null;
-    var loopKey = "sweep_lang";
-
-    function finish() {
-      if (cancelled) return;
-      cancelled = true;
-      setLoopActive(loopKey, false);
-      if (bandCanvas.parentNode) bandCanvas.parentNode.removeChild(bandCanvas);
-      document.documentElement.removeAttribute("data-sweep");
-      window.removeEventListener("pointerdown", interrupt, true);
-      window.removeEventListener("wheel", interrupt, true);
-      window.removeEventListener("keydown", interrupt, true);
-      window.removeEventListener("scroll", interrupt, true);
-      if (vt && typeof vt.skipTransition === "function") {
-        try { vt.skipTransition(); } catch (_e) {}
-      }
-      activeSweepCancel = null;
-    }
-    function interrupt() { finish(); }
-    activeSweepCancel = finish;
-
-    window.addEventListener("pointerdown", interrupt, true);
-    window.addEventListener("wheel", interrupt, true);
-    window.addEventListener("keydown", interrupt, true);
-    window.addEventListener("scroll", interrupt, { passive: true, capture: true });
-
     try {
-      vt = document.startViewTransition(function () {
+      // Instantaneous crisp swap under reduced motion or without Web Animations API
+      if (prefersReducedMotion() || typeof Element.prototype.animate !== "function") {
+        cancelActiveLocaleTransition(true);
         applyFn();
-      });
-    } catch (_e) {
-      finish();
-      applyFn();
-      return;
-    }
+        return;
+      }
 
-    vt.ready.then(function () {
-      if (cancelled) return;
-      start = performance.now();
-      setLoopActive(loopKey, true);
-
-      // Animate radial clip-path on ::view-transition-old(root) so the new language reveals cleanly behind Bilal's wave
-      try {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              "circle(" + Math.ceil(maxDist * 1.05) + "px at " + ox.toFixed(1) + "px " + oy.toFixed(1) + "px)",
-              "circle(0px at " + ox.toFixed(1) + "px " + oy.toFixed(1) + "px)",
-            ],
-          },
-          {
-            duration: durationMs,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            pseudoElement: "::view-transition-old(root)",
-            fill: "forwards",
-          }
-        );
-      } catch (_e) {}
-
-      function stepWave(now) {
-        if (cancelled) return;
-        var raw = clamp((now - start) / durationMs, 0, 1);
-        var eased = 1 - Math.pow(1 - raw, 2.2);
-        var alpha = Math.pow(1 - raw, 1.1) * 0.92;
-
-        if (bctx && !eng.lost) {
-          eng.ensureSize(pw, ph);
-          gl.viewport(0, 0, pw, ph);
-          gl.disable(gl.BLEND);
-          gl.clearColor(0, 0, 0, 0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.useProgram(prog);
-          eng.bindQuad(prog, "a");
-          gl.uniform2f(u.uRes, pw, ph);
-          gl.uniform1f(u.uTime, (now - start) / 1000);
-          gl.uniform1f(u.uProgress, eased);
-          gl.uniform1f(u.uAlpha, alpha);
-          gl.uniform1f(u.uTight, 16);
-          gl.uniform2f(u.uTravel, 0.02, endScreens);
-          gl.uniform1f(u.uFrom, 4.0);
-          gl.uniform2f(u.uOrigin, ox * dpr, oy * dpr);
-          gl.uniform1f(u.uEdge, 38 * dpr);
-          gl.uniform1f(u.uWake, 220 * dpr);
-          gl.uniform1f(u.uLine, 12 * dpr);
-          gl.uniform1f(u.uDots, 0.45);
-          gl.uniform1f(u.uDpr, dpr);
-          gl.uniform1f(u.uLinger, 0.42);
-          gl.uniform4f(u.uUnder, ox * dpr, oy * dpr, rect.width * 0.5 * dpr, rect.height * 0.5 * dpr);
-          gl.uniform1f(u.uUnderR, rect.height * 0.5 * dpr);
-          gl.uniform1f(u.uUnderA, 1 - smoothstep01(0, 0.35, raw));
-          gl.uniform1f(u.uDusk, 0.06 * (1 - raw));
-          gl.uniform1f(u.uTones, 0.8);
-          gl.uniform1f(u.uStops, 1.0);
-          gl.uniform1f(u.uBrightness, 1.35);
-          gl.uniform3f(u.uC0, colors[0][0], colors[0][1], colors[0][2]);
-          gl.uniform3f(u.uC1, colors[1][0], colors[1][1], colors[1][2]);
-          gl.uniform3f(u.uC2, colors[2][0], colors[2][1], colors[2][2]);
-          gl.uniform3f(u.uC3, colors[3][0], colors[3][1], colors[3][2]);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          eng.copyTo2D(bctx, pw, ph);
+      // Phase-aware rapid re-click during Stage 1 exit:
+      // - Clicking back to committed language freezes every target and eases smoothly back to rest
+      //   (clean even when reversing from an interrupted mid-reveal state!)
+      // - Clicking a 3rd language retargets the swap & glass pill while keeping the exit alive
+      if (localePhase === "out") {
+        if (langCode === localeCommittedLang) {
+          var revFrozen = freezeLocaleAnims();
+          var revSeq = ++localeSeq;
+          localePhase = "reversing";
+          localeTargetLang = langCode;
+          localePendingApply = null;
+          setLangPressed(langCode);
+          revFrozen.forEach(function (st, rEl) {
+            var kf0 = { opacity: st.opacity, translate: st.translate };
+            var kf1 = { opacity: 1, translate: "0 0" };
+            if (st.filter) {
+              kf0.filter = st.filter;
+              kf1.filter = "blur(0px)";
+            }
+            activeLocaleAnims.push(
+              rEl.animate([kf0, kf1], {
+                duration: 180,
+                easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+              })
+            );
+          });
+          localeSettleTimer = setTimeout(function () {
+            if (revSeq !== localeSeq) return;
+            cancelActiveLocaleTransition(false);
+          }, 200);
+          return;
         }
+        localeTargetLang = langCode;
+        localePendingApply = applyFn;
+        setLangPressed(langCode);
+        return;
+      }
 
-        if (raw < 1) {
-          requestAnimationFrame(stepWave);
-        } else {
-          finish();
+      // Phase-aware interruption during Stage 2 reveal or reversal:
+      // capture computed mid-flight states in one batched read pass before cancelling
+      var frozen = null;
+      if (localePhase === "in" || localePhase === "reversing") {
+        frozen = freezeLocaleAnims();
+      } else {
+        cancelActiveLocaleTransition(false);
+      }
+
+      var seq = ++localeSeq;
+      localeCommittedLang = document.documentElement.lang || "en";
+      localeTargetLang = langCode;
+      localePendingApply = applyFn;
+      localePhase = "out";
+
+      // Launch Bilal's glass pill immediately at t = 0ms
+      setLangPressed(langCode);
+      document.documentElement.setAttribute("data-locale-transition", "out");
+      motionStats.activeTransitions = 1;
+
+      var outTargets = collectVisibleLocaleTargets();
+
+      // If switching during the initial ~2.1s page-load hero CSS animations, capture their
+      // current computed state and finish() them so they never pop or re-assert after WAAPI ends
+      if (!frozen) {
+        frozen = freezeRunningCssEntrances(outTargets);
+      }
+
+      // Capture exact document-space reading anchor once scrolled past the sticky Hero stage
+      // (document coordinates ensure user wheel/touch scroll during exit is never undone)
+      if (!localeScrollAnchor) {
+        var navEl = document.querySelector("[data-nav]");
+        var navB = (navEl ? navEl.getBoundingClientRect().bottom : 64) + 8;
+        var overviewEl = document.getElementById("overview");
+        var inHeroView = overviewEl && overviewEl.getBoundingClientRect().top > (outTargets.vh || 900) * 0.45;
+        if (!inHeroView) {
+          var allAnchorCandidates = outTargets.lines
+            .concat(outTargets.editorial)
+            .sort(function (a, b) { return a.top - b.top; });
+          for (var aIdx = 0; aIdx < allAnchorCandidates.length; aIdx++) {
+            var cand = allAnchorCandidates[aIdx];
+            if (cand.top >= navB && !cand.el.closest(".hero")) {
+              localeScrollAnchor = { el: cand.el, docTop: cand.top + window.scrollY };
+              break;
+            }
+          }
         }
       }
-      requestAnimationFrame(stepWave);
-    }).catch(finish);
-  }
 
-  function smoothstep01(a, b, x) {
-    var t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
+      var allowTextBlur = !prefersReducedTransparency() && !isCoarsePointer();
+      var exitEase = "cubic-bezier(0.5, 0, 0.75, 0)";
+      var exitAnims = [];
+
+      // Tier 1 Display exit: pure aperture mask slide, 160ms, zero blur
+      // (lines frozen below the mask exit back down so they never sweep across the aperture)
+      for (var i = 0; i < outTargets.lines.length; i++) {
+        var lEl = outTargets.lines[i].el;
+        var lFrom = frozen && frozen.get(lEl);
+        var lFromY = lFrom ? parseFloat(String(lFrom.translate).split(/\s+/)[1]) || 0 : 0;
+        var lKf0 = { translate: lFrom ? lFrom.translate : "0 0" };
+        var lKf1 = { translate: lFromY > 0 ? "0 118%" : "0 -118%" };
+        if (lFrom && lFrom.opacity < 0.99) {
+          lKf0.opacity = lFrom.opacity;
+          lKf1.opacity = 1;
+        }
+        var la = lEl.animate([lKf0, lKf1], { duration: 160, easing: exitEase, fill: "forwards" });
+        activeLocaleAnims.push(la);
+        exitAnims.push(la);
+      }
+
+      // Tier 2 Controls exit: crisp opacity exhale, 110ms, zero blur
+      for (var j = 0; j < outTargets.controls.length; j++) {
+        var cEl = outTargets.controls[j].el;
+        var cFrom = frozen && frozen.get(cEl);
+        var ca = cEl.animate(
+          [
+            { opacity: cFrom ? cFrom.opacity : 1, translate: cFrom ? cFrom.translate : "0 0" },
+            { opacity: 0, translate: "0 0" },
+          ],
+          { duration: 110, easing: exitEase, fill: "forwards" }
+        );
+        activeLocaleAnims.push(ca);
+        exitAnims.push(ca);
+      }
+
+      // Tier 3 Text exit: opacity + 2px micro-lift + subtle 0.12em blur (omitted on coarse/RT), 130ms
+      for (var k = 0; k < outTargets.editorial.length; k++) {
+        var eItem = outTargets.editorial[k];
+        var eEl = eItem.el;
+        var eFrom = frozen && frozen.get(eEl);
+        var eKf0 = {
+          opacity: eFrom ? eFrom.opacity : 1,
+          translate: eFrom ? eFrom.translate : "0 0",
+        };
+        var eKf1 = { opacity: 0, translate: "0 -2px" };
+        if (allowTextBlur) {
+          var blurPx = clamp(eItem.fs * 0.12, 1.5, 3.2).toFixed(2) + "px";
+          eKf0.filter = eFrom && eFrom.filter ? eFrom.filter : "blur(0px)";
+          eKf1.filter = "blur(" + blurPx + ")";
+        }
+        var ea = eEl.animate([eKf0, eKf1], { duration: 130, easing: exitEase, fill: "forwards" });
+        activeLocaleAnims.push(ea);
+        exitAnims.push(ea);
+      }
+
+      // Commit right after exits finish + 1 rAF (ensures 100% cleared exit paints cleanly);
+      // fallback timer guarantees completion even in backgrounded tabs where rAF throttles.
+      var committed = false;
+      var swapFallbackMs = (outTargets.lines.length > 0 ? 164 : 134) + 90;
+
+      function commitSwap() {
+        if (committed || seq !== localeSeq || localePhase !== "out") return;
+        committed = true;
+        clearTimeout(localeSwapTimer);
+        localeSwapTimer = 0;
+        try {
+          var vh = window.innerHeight || 900;
+
+          // 1. Measure Hero column visual top BEFORE cancelling any in-flight heroFlipAnim
+          var heroCopy = document.querySelector(".hero__copy");
+          var heroCopyBeforeTop = null;
+          if (heroCopy) {
+            var hcr = heroCopy.getBoundingClientRect();
+            if (hcr.bottom > 0 && hcr.top < vh) {
+              heroCopyBeforeTop = hcr.top;
+            }
+          }
+          if (heroFlipAnim) {
+            try { heroFlipAnim.cancel(); } catch (_e) {}
+            heroFlipAnim = null;
+          }
+
+          // 2. Cancel Stage 1 forwards holds cleanly in the same synchronous turn as Stage 2
+          for (var c = 0; c < activeLocaleAnims.length; c++) {
+            try { activeLocaleAnims[c].cancel(); } catch (_e) {}
+          }
+          activeLocaleAnims.length = 0;
+
+          // 3. Capture localized 2D canvas snapshots BEFORE applyFn() repaints them synchronously
+          var locCanvases = document.querySelectorAll(
+            "[data-webgl-lens], [data-webgl-fluted], [data-bezier-graph] canvas"
+          );
+          for (var lc = 0; lc < locCanvases.length; lc++) {
+            if (isElVisibleInViewport(locCanvases[lc], vh)) {
+              ghostCanvas(locCanvases[lc]);
+            }
+          }
+
+          // 4. Snapshot pre-commit geometry on GlassButtons & GlassTracks for center-X FLIP
+          window.dispatchEvent(new CustomEvent("theodic:localeprecommit"));
+
+          // 5. Commit the latest pending language pack synchronously
+          var fn = localePendingApply;
+          localePendingApply = null;
+          if (fn) fn();
+          localeCommittedLang = document.documentElement.lang || localeTargetLang;
+
+          // Measure Hero post-commit top BEFORE scroll compensation so unpinned layouts don't pollute dy
+          var heroCopyAfterTop =
+            heroCopy && heroCopyBeforeTop !== null ? heroCopy.getBoundingClientRect().top : null;
+
+          // 6. Document-space scroll-anchor compensation (consume once so chained mid-reveal switches re-capture)
+          if (localeScrollAnchor && localeScrollAnchor.el.isConnected) {
+            var newDocTop = localeScrollAnchor.el.getBoundingClientRect().top + window.scrollY;
+            var dScroll = newDocTop - localeScrollAnchor.docTop;
+            if (Math.abs(dScroll) > 0.5) {
+              window.scrollTo(0, window.scrollY + dScroll);
+            }
+          }
+          localeScrollAnchor = null;
+
+          // 7. Hero column vertical re-centering FLIP (kept outside activeLocaleAnims so re-clicks never snap)
+          var maxEndMs = 380;
+          if (heroCopy && heroCopyBeforeTop !== null && heroCopyAfterTop !== null) {
+            var dy = heroCopyBeforeTop - heroCopyAfterTop;
+            if (Math.abs(dy) > 1 && Math.abs(dy) < 240) {
+              var flipAnim = heroCopy.animate(
+                [{ translate: "0 " + dy.toFixed(1) + "px" }, { translate: "0 0" }],
+                { duration: 560, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+              );
+              heroFlipAnim = flipAnim;
+              flipAnim.onfinish = flipAnim.oncancel = function () {
+                if (heroFlipAnim === flipAnim) heroFlipAnim = null;
+              };
+              if (560 > maxEndMs) maxEndMs = 560;
+            }
+          }
+
+          localePhase = "in";
+          document.documentElement.setAttribute("data-locale-transition", "in");
+          var inTargets = collectVisibleLocaleTargets();
+          var enterEase = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+          // Tier 1 Display reveal: pure aperture mask rise, 560ms, 60ms stagger, zero blur
+          for (var li = 0; li < inTargets.lines.length; li++) {
+            var lDelay = li * 60;
+            var lDur = 560;
+            if (lDelay + lDur > maxEndMs) maxEndMs = lDelay + lDur;
+            activeLocaleAnims.push(
+              inTargets.lines[li].el.animate(
+                [{ translate: "0 118%" }, { translate: "0 0" }],
+                { duration: lDur, delay: lDelay, easing: enterEase, fill: "backwards" }
+              )
+            );
+          }
+
+          // Tier 2 Controls reveal: crisp opacity + 2px settle, 240ms, zero blur
+          for (var ci = 0; ci < inTargets.controls.length; ci++) {
+            var cDelay = Math.min(ci * 10, 40);
+            var cDur = 240;
+            if (cDelay + cDur > maxEndMs) maxEndMs = cDelay + cDur;
+            activeLocaleAnims.push(
+              inTargets.controls[ci].el.animate(
+                [
+                  { opacity: 0, translate: "0 2px" },
+                  { opacity: 1, translate: "0 0" },
+                ],
+                { duration: cDur, delay: cDelay, easing: enterEase, fill: "backwards" }
+              )
+            );
+          }
+
+          // Tier 3 Text reveal: opacity + 4px settle + subtle 0.12em rack-focus (omitted on coarse/RT), 380ms
+          var inVh = inTargets.vh || 900;
+          for (var ei = 0; ei < inTargets.editorial.length; ei++) {
+            var item = inTargets.editorial[ei];
+            var eDelay = Math.round(clamp(item.top / inVh, 0, 1) * 80);
+            var eDur = 380;
+            if (eDelay + eDur > maxEndMs) maxEndMs = eDelay + eDur;
+            var inKf0 = { opacity: 0, translate: "0 4px" };
+            var inKf1 = { opacity: 1, translate: "0 0" };
+            if (allowTextBlur) {
+              var inBlurPx = clamp(item.fs * 0.12, 1.5, 3.2).toFixed(2) + "px";
+              inKf0.filter = "blur(" + inBlurPx + ")";
+              inKf1.filter = "blur(0px)";
+            }
+            activeLocaleAnims.push(
+              item.el.animate([inKf0, inKf1], {
+                duration: eDur,
+                delay: eDelay,
+                easing: enterEase,
+                fill: "backwards",
+              })
+            );
+          }
+
+          localeSettleTimer = setTimeout(function () {
+            if (seq !== localeSeq) return;
+            activeLocaleAnims.length = 0;
+            localePhase = "idle";
+            localeTargetLang = "";
+            localePendingApply = null;
+            localeScrollAnchor = null;
+            document.documentElement.removeAttribute("data-locale-transition");
+            motionStats.activeTransitions = 0;
+            window.dispatchEvent(new CustomEvent("theodic:localesettle"));
+          }, maxEndMs + 40);
+        } catch (_err) {
+          var fallbackFn = localePendingApply;
+          cancelActiveLocaleTransition(true);
+          if (fallbackFn) fallbackFn();
+        }
+      }
+
+      localeSwapTimer = setTimeout(commitSwap, swapFallbackMs);
+      if (exitAnims.length > 0) {
+        Promise.all(exitAnims.map(function (a) {
+          return a.finished.catch(function () {});
+        })).then(function () {
+          if (!committed && seq === localeSeq && localePhase === "out") {
+            requestAnimationFrame(commitSwap);
+          }
+        });
+      } else {
+        requestAnimationFrame(commitSwap);
+      }
+    } catch (_outerErr) {
+      cancelActiveLocaleTransition(true);
+      applyFn();
+    }
   }
 
   /* =========================================================================
@@ -3306,6 +3948,22 @@
         });
       });
     }
+
+    // I. Wrap text-only background-painted chips, nav links, and non-WebGL fallback buttons
+    //    in .lg-btn__label so locale transitions fade only the text (never blinking the chip/pill surface
+    //    or translating the nav <a> rect measured by attachGlassTrack!).
+    var surfaceLabels = document.querySelectorAll(
+      ".tag[data-i18n], .nav__links a[data-i18n], .btn[data-i18n]:not(.lg-btn)"
+    );
+    for (var sIdx = 0; sIdx < surfaceLabels.length; sIdx++) {
+      var sl = surfaceLabels[sIdx];
+      if (sl.children.length === 0 && !sl.querySelector(":scope > .lg-btn__label")) {
+        var innerSpan = document.createElement("span");
+        innerSpan.className = "lg-btn__label";
+        while (sl.firstChild) innerSpan.appendChild(sl.firstChild);
+        sl.appendChild(innerSpan);
+      }
+    }
   }
 
   window.TheodicGlass = {
@@ -3313,6 +3971,7 @@
     attachGlassTrack: attachGlassTrack,
     attachBilalSpecimenLens: attachBilalSpecimenLens,
     sweepLanguage: sweepLanguage,
+    getPendingLang: getPendingLang,
     gatherPageAt: gatherPageAt,
     toast: showGlassToast,
     initAll: initAllSurfaces,
