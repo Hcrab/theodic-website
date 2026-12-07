@@ -26,6 +26,9 @@ window.THEODIC_I18N = {
     nav_cta: "Book a diagnosis",
     nav_scroll_hint: "Scroll to explore",
     nav_scroll_aria: "Scroll to explore workflow architecture",
+    nav_slide_label: "Slide to explore",
+    nav_slide_opening: "Opening",
+    nav_slide_aria: "Slide to explore workflow architecture",
     nav_overview_aria: "Workflow architecture overview",
     menu_btn: "Menu",
 
@@ -283,6 +286,9 @@ window.THEODIC_I18N = {
     nav_cta: "預約流程診斷",
     nav_scroll_hint: "向下滑動探索",
     nav_scroll_aria: "向下滑動探索平台架構",
+    nav_slide_label: "滑動探索架構",
+    nav_slide_opening: "正在展開",
+    nav_slide_aria: "向右滑動探索平台架構",
     nav_overview_aria: "核心執行架構總覽",
     menu_btn: "選單",
 
@@ -540,6 +546,9 @@ window.THEODIC_I18N = {
     nav_cta: "预约流程诊断",
     nav_scroll_hint: "向下滑动探索",
     nav_scroll_aria: "向下滑动探索平台架构",
+    nav_slide_label: "滑动探索架构",
+    nav_slide_opening: "正在展开",
+    nav_slide_aria: "向右滑动探索平台架构",
     nav_overview_aria: "核心执行架构总览",
     menu_btn: "菜单",
 

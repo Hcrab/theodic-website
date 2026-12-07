@@ -164,10 +164,14 @@
   function stepSpring(s, target, spec, dt) {
     var w = spec.omega;
     var z = spec.zeta;
-    var disp = s.x - target;
-    var acc = -w * w * disp - 2 * z * w * s.v;
-    s.v += acc * dt;
-    s.x += s.v * dt;
+    var steps = Math.max(1, Math.ceil(dt / 0.004));
+    var h = dt / steps;
+    for (var i = 0; i < steps; i++) {
+      var disp = s.x - target;
+      var acc = -w * w * disp - 2 * z * w * s.v;
+      s.v += acc * h;
+      s.x += s.v * h;
+    }
     if (Math.abs(target - s.x) < 0.0025 && Math.abs(s.v) < 0.015) {
       s.x = target;
       s.v = 0;
@@ -766,6 +770,149 @@
     "}",
   ].join("\n");
 
+  // Verbatim bilalgursen/liquid-glass glass-gather.ts radial page-lean + 16-tap spiral mipmap haze
+  var HERO_LEAN_FS = [
+    "#version 300 es",
+    "precision highp float;",
+    "in vec2 vUV;",
+    "out vec4 outColor;",
+    "uniform sampler2D uPage;",
+    "uniform vec2 uRes, uO;",
+    "uniform float uDpr, uSpan, uReach, uScale, uGather, uHaze, uAbove;",
+    "uniform vec2 uLean;",
+    "uniform vec4 uKeep;",
+    "uniform float uKeepR;",
+    "vec4 pageAt(vec2 p, float lod) {",
+    "  return textureLod(uPage, clamp(p / uRes, vec2(0.001), vec2(0.999)), lod);",
+    "}",
+    "vec4 softPage(vec2 p, float r) {",
+    "  if (r < 0.4) return pageAt(p, 0.0);",
+    "  float lod = max(0.0, log2(r * uDpr / 5.0));",
+    "  vec4 acc = pageAt(p, lod);",
+    "  for (int i = 1; i < 16; i++) {",
+    "    float fi = float(i);",
+    "    float a = fi * 2.39996323;",
+    "    acc += pageAt(p + vec2(cos(a), sin(a)) * sqrt(fi / 16.0) * r, lod);",
+    "  }",
+    "  return acc / 16.0;",
+    "}",
+    "void main() {",
+    "  vec2 px = vUV * uRes;",
+    "  if (px.y < uAbove) { outColor = vec4(0.0); return; }",
+    "  vec2 d = px - uO;",
+    "  float dist = length(d);",
+    "  float within = 1.0 - smoothstep(0.62 * uReach, uReach, dist);",
+    "  float near = exp(-dist / max(uLean.y * uSpan, 1.0));",
+    "  vec2 move = d * uGather * uLean.x * near * within;",
+    "  float hazeZone = exp(-dist / max(0.24 * uSpan, 1.0));",
+    "  float blur = uHaze * 5.2 * uScale * hazeZone * smoothstep(42.0, 42.0 + 0.16 * uSpan, dist) * within;",
+    "  float topEdge = smoothstep(uAbove, uAbove + 18.0, px.y);",
+    "  move *= topEdge;",
+    "  blur *= topEdge;",
+    "  float shown = smoothstep(0.18, 1.15, length(move) + blur);",
+    "  if (uKeep.z > 0.0) {",
+    "    vec2 q = abs(px - uKeep.xy) - uKeep.zw + uKeepR;",
+    "    shown *= smoothstep(-0.75, 0.75, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uKeepR);",
+    "  }",
+    "  if (shown <= 0.002) { outColor = vec4(0.0); return; }",
+    "  vec4 col = softPage(px + move, blur);",
+    "  outColor = vec4(col.rgb * shown, shown);",
+    "}",
+  ].join("\n");
+
+  // Full-screen Radial Distortion Wave Sweep (ported from bilalgursen/liquid-glass glass-sweep.ts + Distortion Waves)
+  // Renders refracted Hero ahead of the expanding ring, luminous prismatic wave + hairline + particles on the crest,
+  // screen-edge rim glow, and clears cleanly to alpha=0 behind the front to reveal the live Obsidian Overview below!
+  var HERO_SWEEP_FS = [
+    "#version 300 es",
+    "precision highp float;",
+    "in vec2 vUV;",
+    "out vec4 outColor;",
+    "uniform sampler2D uPage;",
+    "uniform vec2 uRes, uOrigin;",
+    "uniform float uDpr, uTime, uFront, uBandW, uGather, uSpan, uScale;",
+    "uniform float uAmp, uAberr, uSwell, uEdge, uEdgeAlpha, uWaveAlpha, uDots;",
+    "#define PI 3.14159265359",
+    "vec3 sweepPal(float t) {",
+    "  vec3 a = vec3(0.3868, 0.4775, 0.9051);",
+    "  vec3 b = vec3(0.3987, 0.2431, 0.0931);",
+    "  vec3 c = vec3(0.5, 0.5, 0.5);",
+    "  vec3 d = vec3(0.4333, 0.0268, 0.7671);",
+    "  return clamp(a + b * cos(6.2831853 * (c * t + d)), 0.0, 1.0);",
+    "}",
+    "vec3 sampleHero(vec2 p, float lod) {",
+    "  return textureLod(uPage, clamp(p / uRes, vec2(0.001), vec2(0.999)), lod).rgb;",
+    "}",
+    "void main() {",
+    "  vec2 px = vUV * uRes;",
+    "  vec2 raw = px - uOrigin;",
+    "  float dist = length(raw);",
+    "  vec2 dir = dist > 0.001 ? raw / dist : vec2(1.0, 0.0);",
+    "  float angle = atan(raw.y, raw.x);",
+    "  float wobble = 0.62 * sin(2.0 * angle + uTime * 1.15) + 0.38 * sin(3.0 * angle - uTime * 1.55 + 1.7);",
+    "  float d = dist - uFront + uSwell * wobble;",
+    "  float bw = max(uBandW, 24.0);",
+    "  // Ahead of wavefront (d > 0) shows Hero; behind (d < 0) unveils live Overview",
+    "  float heroMask = smoothstep(-bw * 0.22, bw * 0.28, d);",
+    "  vec3 heroCol = vec3(0.0);",
+    "  if (heroMask > 0.003) {",
+    "    float near = exp(-dist / max(0.45 * uSpan, 1.0));",
+    "    vec2 leanMove = raw * uGather * 0.16 * near;",
+    "    float lensU = d / (bw * 0.85);",
+    "    float lensBell = exp(-lensU * lensU);",
+    "    vec2 lensPush = -dir * uAmp * lensBell;",
+    "    vec2 sp = px + leanMove + lensPush;",
+    "    float blurLod = clamp(lensBell * 2.6 + uGather * near * 1.35, 0.0, 3.8);",
+    "    vec2 split = dir * uAberr * lensBell;",
+    "    if (dot(split, split) > 0.1) {",
+    "      heroCol = vec3(",
+    "        sampleHero(sp + split, blurLod).r,",
+    "        sampleHero(sp, blurLod).g,",
+    "        sampleHero(sp - split, blurLod).b",
+    "      );",
+    "    } else {",
+    "      heroCol = sampleHero(sp, blurLod);",
+    "    }",
+    "  }",
+    "  // Prismatic wave crest + wake + pale front hairline",
+    "  float crest = exp(-pow(d / (bw * 0.38), 2.0));",
+    "  float behind = max(-d, 0.0);",
+    "  float wake = step(d, 0.0) * exp(-behind / (bw * 1.15)) * (1.0 - smoothstep(bw * 1.3, bw * 2.6, behind));",
+    "  float aheadHaze = step(0.0, d) * exp(-pow(d / (bw * 0.65), 2.0)) * 0.24;",
+    "  float hair = exp(-pow(d / max(2.2 * uScale, 1.4), 2.0));",
+    "  float turn = angle / (2.0 * PI);",
+    "  float palT = 0.12 + 0.18 * (d / bw) + 0.14 * sin(turn * 2.0 * PI * 2.0 + uTime * 0.45) + 0.06 * sin(turn * 2.0 * PI * 5.0 - uTime * 0.3) + uTime * 0.05;",
+    "  vec3 waveRgb = mix(sweepPal(palT), vec3(0.22, 0.48, 0.92), 0.35);",
+    "  vec3 frontCol = mix(waveRgb, vec3(0.97, 0.985, 1.0), 0.78);",
+    "  float waveA = clamp((crest * 0.56 + wake * 0.28 + aheadHaze) * uWaveAlpha, 0.0, 0.86);",
+    "  vec3 glowRgb = waveRgb * waveA + frontCol * hair * 0.76 * uWaveAlpha;",
+    "  float glowA = clamp(waveA + hair * 0.7 * uWaveAlpha, 0.0, 0.92);",
+    "  // Twinkling micro-specks in the trailing wake",
+    "  if (uDots > 0.01 && behind > 4.0 && behind < bw * 2.0) {",
+    "    vec2 cell = floor(px / 18.0);",
+    "    float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);",
+    "    vec2 spot = (cell + 0.22 + 0.56 * vec2(fract(h * 17.0), fract(h * 71.0))) * 18.0;",
+    "    float speck = step(1.0 - uDots * 0.3, h) * (1.0 - smoothstep(0.6, 1.8, distance(px, spot)));",
+    "    speck *= (0.45 + 0.55 * sin(uTime * 4.2 + h * 42.0)) * (1.0 - smoothstep(bw * 0.15, bw * 1.9, behind)) * uWaveAlpha;",
+    "    glowRgb += vec3(0.94, 0.98, 1.0) * speck * 0.82;",
+    "    glowA = clamp(glowA + speck * 0.75, 0.0, 1.0);",
+    "  }",
+    "  // Subtle screen-edge luminous rim glow (never stains light sections below)",
+    "  if (uEdge > 0.5 && uEdgeAlpha > 0.004) {",
+    "    float inset = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y)) / uEdge;",
+    "    float edgeMask = exp(-inset * inset * 1.85) * smoothstep(-bw * 0.08, bw * 0.35, behind) * uEdgeAlpha;",
+    "    vec3 rimCol = mix(vec3(0.24, 0.52, 0.94), vec3(0.84, 0.92, 1.0), 0.35);",
+    "    glowRgb += rimCol * edgeMask * 0.36;",
+    "    glowA = clamp(glowA + edgeMask * 0.32, 0.0, 0.7);",
+    "  }",
+    "  // Premultiplied alpha composite: luminous wave over Hero mask",
+    "  vec3 outRgb = glowRgb + heroCol * heroMask * (1.0 - glowA);",
+    "  float outA = clamp(glowA + heroMask * (1.0 - glowA), 0.0, 1.0);",
+    "  if (outA < 0.002) { outColor = vec4(0.0); return; }",
+    "  outColor = vec4(clamp(outRgb, 0.0, 1.0), outA);",
+    "}",
+  ].join("\n");
+
   function compileShader(gl, type, src) {
     var s = gl.createShader(type);
     if (!s) return null;
@@ -1244,16 +1391,16 @@
     ctx.fillStyle = bgFill;
     ctx.fillRect(0, 0, tw, th);
 
-    // 2. Architectural ambient gradient matching Theodic palette so clear refraction reads vividly
+    // 2. Smooth optical ambient luminance (zero artificial vertical striping)
     var grad = ctx.createLinearGradient(0, 0, tw, th);
     if (themeHint === "dark") {
-      grad.addColorStop(0, "rgba(27, 79, 156, 0.22)");
-      grad.addColorStop(0.5, "rgba(247, 244, 238, 0.06)");
-      grad.addColorStop(1, "rgba(110, 163, 242, 0.16)");
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.05)");
+      grad.addColorStop(0.5, "rgba(255, 255, 255, 0.015)");
+      grad.addColorStop(1, "rgba(110, 163, 242, 0.06)");
     } else {
-      grad.addColorStop(0, "rgba(242, 235, 227, 0.92)");
-      grad.addColorStop(0.5, "rgba(250, 248, 245, 0.96)");
-      grad.addColorStop(1, "rgba(229, 221, 211, 0.94)");
+      grad.addColorStop(0, "rgba(250, 248, 245, 0.96)");
+      grad.addColorStop(0.5, "rgba(245, 241, 235, 0.95)");
+      grad.addColorStop(1, "rgba(238, 232, 224, 0.96)");
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, tw, th);
@@ -1274,18 +1421,6 @@
           } catch (_e) {}
         }
       }
-    }
-
-    // 4. Subtle architectural grid/hairline accents so bevel refraction is unmistakably tactile
-    ctx.strokeStyle =
-      themeHint === "dark" ? "rgba(110, 163, 242, 0.16)" : "rgba(27, 79, 156, 0.11)";
-    ctx.lineWidth = 1;
-    var step = 28;
-    for (var gx = step * 0.5; gx < tw; gx += step) {
-      ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, th);
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -2350,9 +2485,14 @@
         surfRgb = [0.08, 0.082, 0.086];
         return;
       }
+      if (config.tone === "stone-pill") {
+        fillRgb = [0.922, 0.908, 0.886];
+        surfRgb = [0.978, 0.972, 0.962];
+        return;
+      }
       if (material === "clear") {
-        fillRgb = darkSurface ? [0.22, 0.245, 0.305] : [0.995, 0.99, 0.98];
-        surfRgb = darkSurface ? [0.08, 0.082, 0.086] : [0.94, 0.925, 0.9];
+        fillRgb = darkSurface ? [0.112, 0.118, 0.136] : [0.995, 0.99, 0.98];
+        surfRgb = darkSurface ? [0.075, 0.076, 0.08] : [0.94, 0.925, 0.9];
         return;
       }
       fillRgb = darkSurface ? [0.968, 0.957, 0.933] : [0.09, 0.09, 0.09];
@@ -2396,14 +2536,15 @@
           var join = clamp(1 - gap / (reach * 0.5), 0, 1) * COHESION.light;
           var ohw = oW * 0.5;
           var ohh = oRect.height * 0.5;
+          var oRad = Math.min(ohh, parseFloat(getComputedStyle(other.el).borderTopLeftRadius) || ohh);
           nears.push({
             dx: dx,
             dy: dy,
             hw: ohw,
             hh: ohh,
-            r: Math.min(ohh, 12),
+            r: oRad,
             k: k,
-            bevel: ohh * 0.85,
+            bevel: ohh * 0.58,
             color: other.getColor(),
             tintAlpha: other.material === "clear" ? (darkSurface ? 0.16 : 0.45) : 1.0,
             border: darkSurface ? [1, 1, 1] : [0.09, 0.09, 0.09],
@@ -2457,7 +2598,7 @@
       var dropApart = isAction ? clamp(spDrop.x, 0, 1) : 0;
       var orbEl = isAction ? el.querySelector(".lg-action-orb") : null;
       var orbW = isAction ? (orbEl && orbEl.offsetWidth > 16 ? orbEl.offsetWidth : Math.min(h, 40)) : 0;
-      var dropGap = 10;
+      var dropGap = 8;
       var dropRadius = orbW * 0.5;
       var curW = spBodyW.x > 10 ? spBodyW.x : w;
       var bodyW = isAction ? Math.max(80, curW - (orbW + dropGap) * dropApart) : curW;
@@ -2472,12 +2613,13 @@
       var dropBridge = isAction ? lerp(2.0, 12.0, Math.sin(dropApart * Math.PI)) : 0;
 
       if (orbEl) {
-        orbEl.style.transform = "translate3d(" + ((1 - dropApart) * -5).toFixed(2) + "px, 0, 0)";
+        orbEl.style.transform = "translate3d(" + ((1 - dropApart) * -4).toFixed(2) + "px, 0, 0)";
       }
 
-      var radius = isAction ? hh : Math.min(hh, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 10);
+      var radius = isAction ? hh : Math.min(hh, parseFloat(getComputedStyle(el).borderTopLeftRadius) || hh);
       var isDarkFill = fillRgb[0] * 0.299 + fillRgb[1] * 0.587 + fillRgb[2] * 0.114 < 0.35;
       var isClear = material === "clear";
+      var isStonePill = config.tone === "stone-pill";
 
       renderBilalGlass(dispCtx, canvas.width, canvas.height, {
         unit: dpr,
@@ -2488,7 +2630,7 @@
         hh: hh,
         bodyX: bodyOffsetX,
         radius: radius,
-        bevel: Math.min(hw, hh) * (isClear ? 0.72 : 0.65),
+        bevel: Math.min(hw, hh) * 0.34,
         drop: isAction ? [dropCenterX, dropRadius * (0.96 + dropApart * 0.04), dropBridge] : [0, 0, 1],
         textured: isClear,
         backTex: backTex,
@@ -2498,26 +2640,26 @@
         mirror: isClear,
         surface: surfRgb,
         color: fillRgb,
-        frost: isClear ? (darkSurface ? 0.54 : 0.76) : 0,
-        frostBlur: isClear ? 2.8 : 0,
-        frostMix: isClear ? 0.65 : 0,
-        refract: isClear ? 13 : 10,
-        mag: isClear ? 0.08 : 0.04,
-        disp: isClear ? 0.36 : 0.2,
-        rim: isDarkFill ? 0.54 : isClear ? (darkSurface ? 0.72 : 0.5) : 0.42,
-        fresnel: isDarkFill ? 0.38 : isClear ? (darkSurface ? 0.46 : 0.3) : 0.26,
-        caustic: isDarkFill ? 0.18 : 0.16,
-        inner: isDarkFill ? 0.16 : isClear ? (darkSurface ? 0.14 : 0.07) : 0.07,
-        topRefl: isDarkFill ? 0.22 : isClear ? (darkSurface ? 0.22 : 0.12) : 0.13,
-        topBase: isDarkFill ? 0.02 : 0.01,
-        edgeClear: isClear ? 0.3 : 0.12,
-        saturation: 1.35,
+        frost: isClear ? (darkSurface ? 0.22 : 0.65) : 0,
+        frostBlur: isClear ? 2.2 : 0,
+        frostMix: isClear ? (darkSurface ? 0.32 : 0.6) : 0,
+        refract: isClear ? 10 : 7,
+        mag: isClear ? 0.06 : 0.025,
+        disp: isClear ? 0.24 : 0.14,
+        rim: isDarkFill ? 0.42 : isStonePill ? 0.36 : isClear ? (darkSurface ? 0.48 : 0.42) : 0.34,
+        fresnel: isDarkFill ? 0.28 : isStonePill ? 0.2 : isClear ? (darkSurface ? 0.32 : 0.24) : 0.2,
+        caustic: isDarkFill ? 0.12 : 0.1,
+        inner: isDarkFill ? 0.09 : isStonePill ? 0.05 : isClear ? (darkSurface ? 0.08 : 0.05) : 0.05,
+        topRefl: isDarkFill ? 0.18 : isStonePill ? 0.16 : isClear ? (darkSurface ? 0.18 : 0.1) : 0.12,
+        topBase: isDarkFill ? 0.015 : 0.008,
+        edgeClear: isClear ? 0.22 : 0.08,
+        saturation: 1.25,
         borderColor: isDarkFill || darkSurface ? [1, 1, 1] : [0.09, 0.09, 0.09],
-        borderWidth: isClear ? 1.0 : 0.7,
-        borderAlpha: isClear ? (darkSurface ? 0.36 : 0.22) : isDarkFill ? 0.18 : 0.12,
-        shadow: darkSurface ? 0.22 : 0.13,
-        shadowSoft: 10,
-        shadowOffset: 3.5,
+        borderWidth: isClear ? 0.85 : isStonePill ? 0.75 : 0.65,
+        borderAlpha: isClear ? (darkSurface ? 0.22 : 0.16) : isDarkFill ? 0.16 : isStonePill ? 0.12 : 0.1,
+        shadow: darkSurface ? 0.16 : isStonePill ? 0.08 : 0.1,
+        shadowSoft: 9,
+        shadowOffset: 3.0,
         lightDirX: dirX,
         lightDirY: dirY,
         lightMix: 0.72,
@@ -2529,7 +2671,7 @@
 
     function tick(now) {
       rafId = 0;
-      var dt = lastT ? Math.min(0.033, (now - lastT) / 1000) : 0.016;
+      var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
       lastT = now;
 
       var m1 = stepSpring(spHoverX, isHover ? 1 : 0, SPRINGS.hoverX, dt);
@@ -3776,6 +3918,1192 @@
     },
   };
 
+  /* =========================================================================
+     11b. Hero GlassSlideToConfirm + pullPage Radial Bend + Distortion Wave Sweep
+          Faithful single-context vanilla WebGL2 port of bilalgursen/liquid-glass's
+          landing startup experience (GlassSlideToConfirm + glass-gather + glass-sweep).
+     ========================================================================= */
+  var heroSlideApi = null;
+
+  function paintWrappedTextNode(ctx, el, cs) {
+    var text = el.textContent || "";
+    if (!text.trim()) return;
+    var transform = cs.textTransform || "none";
+    var font =
+      (cs.fontStyle && cs.fontStyle !== "normal" ? cs.fontStyle + " " : "") +
+      (cs.fontWeight || "400") +
+      " " +
+      (cs.fontSize || "16px") +
+      " " +
+      (cs.fontFamily || "sans-serif");
+    ctx.save();
+    ctx.font = font;
+    ctx.fillStyle = cs.color || "#171717";
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    var ls = parseFloat(cs.letterSpacing);
+    if ("letterSpacing" in ctx && Number.isFinite(ls)) {
+      ctx.letterSpacing = ls + "px";
+    }
+
+    var textNodes = [];
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.trim()) textNodes.push(node);
+    }
+
+    var range = document.createRange();
+    for (var n = 0; n < textNodes.length; n++) {
+      var tn = textNodes[n];
+      var raw = tn.nodeValue || "";
+      var len = raw.length;
+      if (!len) continue;
+      // Group characters into exact visual lines via Range client rects (works across EN + CJK)
+      var lineStart = 0;
+      var curTop = null;
+      var curLeft = 0;
+      var curBottom = 0;
+      for (var i = 0; i < len; i++) {
+        range.setStart(tn, i);
+        range.setEnd(tn, i + 1);
+        var rects = range.getClientRects();
+        if (!rects || !rects.length) continue;
+        var r = rects[0];
+        if (r.width === 0 && r.height === 0) continue;
+        if (curTop === null) {
+          curTop = r.top;
+          curLeft = r.left;
+          curBottom = r.bottom;
+          lineStart = i;
+        } else if (Math.abs(r.top - curTop) > r.height * 0.45) {
+          var seg = raw.slice(lineStart, i).trim();
+          if (seg) {
+            if (transform === "uppercase") seg = seg.toUpperCase();
+            else if (transform === "lowercase") seg = seg.toLowerCase();
+            ctx.fillText(seg, curLeft, curTop + (curBottom - curTop) * 0.8);
+          }
+          curTop = r.top;
+          curLeft = r.left;
+          curBottom = r.bottom;
+          lineStart = i;
+        } else {
+          if (r.bottom > curBottom) curBottom = r.bottom;
+        }
+      }
+      if (curTop !== null) {
+        var tailSeg = raw.slice(lineStart).trim();
+        if (tailSeg) {
+          if (transform === "uppercase") tailSeg = tailSeg.toUpperCase();
+          else if (transform === "lowercase") tailSeg = tailSeg.toLowerCase();
+          ctx.fillText(tailSeg, curLeft, curTop + (curBottom - curTop) * 0.8);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function captureHeroSnapshot(destCanvas, dpr) {
+    var vw = window.innerWidth || 1280;
+    var vh = window.innerHeight || 800;
+    var pw = Math.max(2, Math.round(vw * dpr));
+    var ph = Math.max(2, Math.round(vh * dpr));
+    if (destCanvas.width !== pw || destCanvas.height !== ph) {
+      destCanvas.width = pw;
+      destCanvas.height = ph;
+    }
+    var ctx = destCanvas.getContext("2d");
+    if (!ctx) return false;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 1. Warm travertine stone ground
+    ctx.fillStyle = "#F2EBE3";
+    ctx.fillRect(0, 0, vw, vh);
+
+    var hero = document.querySelector("[data-hero-scene]");
+    if (hero) {
+      var heroRect = hero.getBoundingClientRect();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(heroRect.left, heroRect.top, heroRect.width, heroRect.height);
+      ctx.clip();
+
+      // 2. Live harbour-arch photograph at exact live plate/drift coordinates
+      var img = hero.querySelector(".hero__img");
+      if (img && img.complete && img.naturalWidth > 0) {
+        var ir = img.getBoundingClientRect();
+        if (ir.width > 10 && ir.height > 10) {
+          ctx.drawImage(img, ir.left, ir.top, ir.width, ir.height);
+          // Match top travertine feather mask so top seam dissolves smoothly
+          var featherH = ir.height * 0.09;
+          var fg = ctx.createLinearGradient(0, ir.top, 0, ir.top + featherH);
+          fg.addColorStop(0, "#F2EBE3");
+          fg.addColorStop(1, "rgba(242, 235, 227, 0)");
+          ctx.fillStyle = fg;
+          ctx.fillRect(ir.left - 2, ir.top - 2, ir.width + 4, featherH + 4);
+        }
+      }
+
+      // 3. Alabaster lift veil behind typography (on wide desktop layouts)
+      var veil = hero.querySelector(".hero__veil");
+      if (veil && getComputedStyle(veil).display !== "none") {
+        var vg = ctx.createLinearGradient(0, 0, vw, 0);
+        vg.addColorStop(0, "rgba(250, 248, 245, 0.42)");
+        vg.addColorStop(0.32, "rgba(250, 248, 245, 0.24)");
+        vg.addColorStop(0.52, "rgba(250, 248, 245, 0)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+
+      // 4. Typography (kicker + cobalt hairline rule, 3-line display title, lead copy)
+      var kicker = hero.querySelector(".hero__kicker");
+      if (kicker) {
+        var kr = kicker.getBoundingClientRect();
+        var kcs = getComputedStyle(kicker);
+        // Paint the 2rem cobalt ::before rule
+        ctx.fillStyle = "#1B4F9C";
+        ctx.fillRect(kr.left, kr.top + kr.height * 0.5 - 0.5, 32, 1.25);
+        paintWrappedTextNode(ctx, kicker, kcs);
+      }
+
+      var titleLines = hero.querySelectorAll(".hero__title .line > span");
+      for (var t = 0; t < titleLines.length; t++) {
+        var tl = titleLines[t];
+        paintWrappedTextNode(ctx, tl, getComputedStyle(tl));
+      }
+
+      var lead = hero.querySelector(".hero__lead");
+      if (lead) {
+        paintWrappedTextNode(ctx, lead, getComputedStyle(lead));
+      }
+
+      ctx.restore();
+    }
+
+    // 5. Subtle obsidian fill if viewport extends below hero
+    var overview = document.getElementById("overview");
+    if (overview) {
+      var ovr = overview.getBoundingClientRect();
+      if (ovr.top < vh) {
+        ctx.fillStyle = "#111110";
+        ctx.fillRect(0, Math.max(0, ovr.top), vw, vh - Math.max(0, ovr.top));
+      }
+    }
+
+    ctx.restore();
+    return true;
+  }
+
+  function attachHeroSlideToConfirm(root) {
+    if (!root || root.getAttribute("data-lg-slide-init") === "true") return null;
+    root.setAttribute("data-lg-slide-init", "true");
+
+    var canvas = root.querySelector('[data-glass-slide="canvas"]');
+    var track = root.querySelector('[data-glass-slide="track"]');
+    var bed = root.querySelector('[data-glass-slide="bed"]');
+    var doneEl = root.querySelector('[data-glass-slide="done"]');
+    var statusEl = root.querySelector('[data-glass-slide="status"]');
+    var labelEl = root.querySelector('[data-glass-slide="label"]');
+    var bandEl = root.querySelector('[data-glass-slide="band"]');
+    var litEl = bandEl ? bandEl.firstElementChild : null;
+    var thumbEl = root.querySelector('[data-glass-slide="thumb"]');
+    var discEl = root.querySelector('[data-glass-slide="disc"]');
+    var markEl = root.querySelector('[data-glass-slide="mark"]');
+    var inkPath = root.querySelector('[data-glass-slide="ink"]');
+    var checkEl = root.querySelector('[data-glass-slide="check"]');
+    var checkPath = checkEl ? checkEl.querySelector("path") : null;
+    if (!canvas || !track || !bed || !doneEl || !statusEl || !labelEl || !thumbEl || !discEl || !markEl || !checkEl) {
+      return null;
+    }
+
+    var ctx = canvas.getContext("2d");
+    var eng = getSharedWebGL2();
+    var backCanvas = document.createElement("canvas");
+    var backTex = eng && !eng.lost ? eng.gl.createTexture() : null;
+
+    // Bilal GlassSlideToConfirm exact physics constants
+    var SWELL = 0.12;
+    var STRETCH_W = 0.2;
+    var STRETCH_H = 0.12;
+    var BULGE = 0.043;
+    var BULGE_REACH = 1.35;
+    var BULGE_SPEED = 0.8;
+    var MEMBRANE = { omega: 24, zeta: 0.32 };
+    var WALL_GIVE = 0.75;
+    var RUBBER_TRACK = 0.78;
+    var OVERFLOW = 14;
+    var SQUASH_RATE = 1.15;
+    var SQUASH = 0.2;
+    var SQUASH_TALL = 0.6;
+    var DRAW_SPRING = { omega: 13.4, zeta: 1 };
+    var DISSOLVE = { omega: 36, zeta: 1 };
+    var MORPH = { omega: 20, zeta: 1 };
+    var HOME = { omega: 22, zeta: 0.75 };
+    var POP = 0.12;
+    var FLICK = { speed: 0.52, from: 0.48, window: 85 };
+    var REST_CLIP = "inset(8px 0 round 999px)";
+    var CHEVRON_PTS = [9.5, 5.5, 16, 12, 9.5, 18.5];
+    var CHECK_PTS = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25];
+
+    function markPathFor(k) {
+      var pts = [];
+      for (var i = 0; i < 6; i++) {
+        pts.push(lerp(CHEVRON_PTS[i], CHECK_PTS[i], k).toFixed(2));
+      }
+      return "M" + pts[0] + " " + pts[1] + "L" + pts[2] + " " + pts[3] + "L" + pts[4] + " " + pts[5];
+    }
+
+    var W = 320;
+    var h = 60;
+    var d = 52;
+    var pad = 4;
+    var travel = 260;
+    var margin = 8;
+    var state = "idle"; // "idle" | "pending" | "success"
+    var input = "none"; // "none" | "drag" | "glide" | "keys"
+    var locked = false;
+    var arrived = false;
+    var reopening = false;
+    var homing = false;
+    var nudged = false;
+    var greeted = false;
+    var bulged = false;
+    var visible = true;
+    var dragGoal = 0;
+    var grab = 0;
+    var finger = -1;
+    var downX = 0;
+    var downTime = 0;
+    var trail = [];
+    var glideProgress = 0;
+    var keyVal = 0;
+    var valueNow = "0";
+    var glowAmt = 0;
+    var glowHold = 0;
+
+    var spX = { x: 0, v: 0 };
+    var spPress = { x: 0, v: 0 };
+    var spSwell = { x: 0, v: 0 };
+    var spCollapse = { x: 0, v: 0 };
+    var spDissolve = { x: 0, v: 0 };
+    var spMorph = { x: 0, v: 0 };
+    var spPopX = { x: 0, v: 0 };
+    var spPopY = { x: 0, v: 0 };
+
+    var rafId = 0;
+    var lastT = 0;
+    var shimmerAnims = [];
+    var shimmering = false;
+
+    // Hero Page-Bend & Radial Distortion Wave state (single shared WebGL2 context!)
+    var heroSnapCanvas = document.createElement("canvas");
+    var heroSnapTex = null;
+    var sweepOverlay = null;
+    var sweepCtx = null;
+    var leanActive = false;
+    var sweeping = false;
+    var sweepRaf = 0;
+    var sweepPhase = "idle"; // "idle" | "lean" | "beat" | "wave"
+    var sweepStart = 0;
+    var sweepBeatStart = 0;
+    var sweepWaveStart = 0;
+    var curLeanGather = 0;
+    var curLeanHaze = 0;
+    var sweepOrigin = { x: 200, y: 400 };
+    var sweepAbove = 72;
+    var sweepSpan = 600;
+    var sweepDpr = 1;
+    var sweepInterruptBound = false;
+
+    function ensureHeroOverlay() {
+      if (!eng || eng.lost || prefersReducedMotion() || prefersReducedTransparency()) return false;
+      var vw = window.innerWidth || 1280;
+      var vh = window.innerHeight || 800;
+      // Full Retina DPR for razor-sharp bent Hero typography (EXACT 图2!)
+      sweepDpr = Math.min(window.devicePixelRatio || 1, 2);
+      var pw = Math.max(2, Math.round(vw * sweepDpr));
+      var ph = Math.max(2, Math.round(vh * sweepDpr));
+
+      if (!sweepOverlay) {
+        sweepOverlay = document.createElement("canvas");
+        sweepOverlay.className = "lg-sweep-overlay";
+        sweepOverlay.setAttribute("data-sweep-band", "");
+        sweepOverlay.setAttribute("aria-hidden", "true");
+        document.body.appendChild(sweepOverlay);
+        sweepCtx = sweepOverlay.getContext("2d");
+      }
+      if (sweepOverlay.width !== pw || sweepOverlay.height !== ph) {
+        sweepOverlay.width = pw;
+        sweepOverlay.height = ph;
+      }
+      if (!heroSnapTex) {
+        heroSnapTex = eng.gl.createTexture();
+      }
+      if (!captureHeroSnapshot(heroSnapCanvas, sweepDpr)) return false;
+      eng.uploadTexture(heroSnapTex, heroSnapCanvas, true, false);
+
+      var box = root.getBoundingClientRect();
+      sweepOrigin.x = box.right - box.height * 0.5;
+      sweepOrigin.y = box.top + box.height * 0.5;
+      var navEl = document.querySelector("[data-nav]");
+      sweepAbove = navEl ? Math.max(0, navEl.getBoundingClientRect().bottom) : 0;
+      sweepSpan = Math.min(vw, vh);
+      document.documentElement.setAttribute("data-hero-bending", "");
+      leanActive = true;
+      return true;
+    }
+
+    function teardownSweepOverlay() {
+      if (sweepRaf) {
+        cancelAnimationFrame(sweepRaf);
+        sweepRaf = 0;
+      }
+      if (sweepOverlay && sweepOverlay.parentNode) {
+        sweepOverlay.parentNode.removeChild(sweepOverlay);
+      }
+      sweepOverlay = null;
+      sweepCtx = null;
+      leanActive = false;
+      sweeping = false;
+      sweepPhase = "idle";
+      curLeanGather = 0;
+      curLeanHaze = 0;
+      document.documentElement.removeAttribute("data-hero-bending");
+      unbindSweepInterrupt();
+      setLoopActive("hero_sweep", false);
+    }
+
+    function onSweepInterrupt() {
+      if (sweepPhase === "beat" || sweepPhase === "wave") {
+        teardownSweepOverlay();
+      }
+    }
+    function bindSweepInterrupt() {
+      if (sweepInterruptBound) return;
+      sweepInterruptBound = true;
+      window.addEventListener("wheel", onSweepInterrupt, { capture: true, passive: true });
+      window.addEventListener("pointerdown", onSweepInterrupt, { capture: true, passive: true });
+      window.addEventListener("keydown", onSweepInterrupt, { capture: true, passive: true });
+    }
+    function unbindSweepInterrupt() {
+      if (!sweepInterruptBound) return;
+      sweepInterruptBound = false;
+      window.removeEventListener("wheel", onSweepInterrupt, { capture: true });
+      window.removeEventListener("pointerdown", onSweepInterrupt, { capture: true });
+      window.removeEventListener("keydown", onSweepInterrupt, { capture: true });
+    }
+
+    function drawHeroLean(gather, haze) {
+      if (!leanActive || !sweepOverlay || !sweepCtx || !eng || eng.lost || !heroSnapTex) return;
+      var prog = eng.getProgram("hero_lean", HERO_LEAN_FS, GATHER_VS);
+      if (!prog) return;
+      var u = eng.getUniformMap("hero_lean", prog);
+      var gl = eng.gl;
+      var vw = window.innerWidth || 1280;
+      var vh = window.innerHeight || 800;
+      var pw = sweepOverlay.width;
+      var ph = sweepOverlay.height;
+      var reach = sweepSpan * 1.18;
+      var scale = clamp(sweepSpan / 600, 0.45, 1.0);
+      var box = root.getBoundingClientRect();
+
+      eng.ensureSize(pw, ph);
+      gl.viewport(0, 0, pw, ph);
+      gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog);
+      eng.bindQuad(prog, "aPos");
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, heroSnapTex);
+      gl.uniform1i(u.uPage, 0);
+
+      gl.uniform2f(u.uRes, vw, vh);
+      gl.uniform2f(u.uO, sweepOrigin.x, sweepOrigin.y);
+      gl.uniform1f(u.uDpr, sweepDpr);
+      gl.uniform1f(u.uSpan, sweepSpan);
+      gl.uniform1f(u.uReach, reach);
+      gl.uniform1f(u.uScale, scale);
+      gl.uniform1f(u.uGather, gather);
+      gl.uniform1f(u.uHaze, haze);
+      gl.uniform1f(u.uAbove, sweepAbove);
+      gl.uniform2f(u.uLean, 0.22, 0.52);
+
+      // Keep the live GlassSlideToConfirm capsule + its shadow halo razor-sharp on top
+      var keepPadX = 28;
+      var keepPadY = 24;
+      gl.uniform4f(
+        u.uKeep,
+        box.left + box.width * 0.5,
+        box.top + box.height * 0.5,
+        box.width * 0.5 + keepPadX,
+        box.height * 0.5 + keepPadY
+      );
+      gl.uniform1f(u.uKeepR, box.height * 0.5 + keepPadY);
+
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      eng.copyTo2D(sweepCtx, pw, ph);
+    }
+
+    function scrollToOverviewInstant() {
+      var overview = document.getElementById("overview");
+      var hero = document.querySelector("[data-hero-scene]");
+      var navEl = document.querySelector("[data-nav]");
+      var navH = navEl ? navEl.offsetHeight || 72 : 72;
+      var targetY = 0;
+      if (overview) {
+        var stage = hero ? hero.closest("[data-hero-stage]") : null;
+        if (stage && hero) {
+          targetY = stage.getBoundingClientRect().top + (window.scrollY || 0) + hero.offsetHeight - navH + 14;
+        } else {
+          targetY = overview.getBoundingClientRect().top + (window.scrollY || 0) - navH + 14;
+        }
+      }
+      targetY = Math.max(0, Math.round(targetY));
+
+      // Force immediate reveal of Overview bar & cards so they are crisp behind the expanding wave
+      if (overview) {
+        var rev = overview.querySelectorAll("[data-reveal]");
+        for (var i = 0; i < rev.length; i++) {
+          rev[i].classList.add("is-in");
+        }
+      }
+
+      var htmlEl = document.documentElement;
+      var prevBehavior = htmlEl.style.scrollBehavior;
+      htmlEl.style.scrollBehavior = "auto";
+      window.scrollTo(0, targetY);
+      htmlEl.style.scrollBehavior = prevBehavior;
+      window.dispatchEvent(new Event("scroll"));
+    }
+
+    function launchOverviewSweep() {
+      if (sweeping) return;
+      if (prefersReducedMotion() || prefersReducedTransparency() || !eng || eng.lost) {
+        // Accessible / non-WebGL clean scroll
+        var overview = document.getElementById("overview");
+        if (overview) {
+          overview.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+        }
+        return;
+      }
+
+      if (!leanActive && !ensureHeroOverlay()) {
+        scrollToOverviewInstant();
+        return;
+      }
+
+      sweeping = true;
+      sweepPhase = "beat";
+      sweepBeatStart = performance.now();
+      var beatMs = 420;
+      var waveMs = 1120;
+      var beatFromGather = curLeanGather;
+      var beatFromHaze = curLeanHaze;
+      var breakGather = 1.48;
+      var progWave = eng.getProgram("hero_sweep", HERO_SWEEP_FS, GATHER_VS);
+      if (!progWave) {
+        teardownSweepOverlay();
+        scrollToOverviewInstant();
+        return;
+      }
+      var uWave = eng.getUniformMap("hero_sweep", progWave);
+      var gl = eng.gl;
+      var vw = window.innerWidth || 1280;
+      var vh = window.innerHeight || 800;
+      var maxDist = Math.max(
+        Math.hypot(sweepOrigin.x, sweepOrigin.y),
+        Math.hypot(vw - sweepOrigin.x, sweepOrigin.y),
+        Math.hypot(sweepOrigin.x, vh - sweepOrigin.y),
+        Math.hypot(vw - sweepOrigin.x, vh - sweepOrigin.y)
+      );
+      var bandW = clamp(Math.min(vw, vh) * 0.165, 96, 172);
+      var scale = clamp(Math.min(vw, vh) / 680, 0.72, 1.35);
+
+      setLoopActive("hero_sweep", true);
+      bindSweepInterrupt();
+
+      function stepSweep(now) {
+        sweepRaf = 0;
+        if (!sweeping || !sweepOverlay || !sweepCtx || !eng || eng.lost || !heroSnapTex) {
+          teardownSweepOverlay();
+          return;
+        }
+
+        if (sweepPhase === "beat") {
+          var bt = clamp((now - sweepBeatStart) / beatMs, 0, 1);
+          var easeBt = bt * bt * (3 - 2 * bt);
+          curLeanGather = lerp(beatFromGather, breakGather, easeBt);
+          curLeanHaze = lerp(beatFromHaze, 1.0, easeBt);
+          drawHeroLean(curLeanGather, curLeanHaze);
+          if (bt >= 1) {
+            // Re-capture Hero snapshot cleanly including the confirmed blue orb? No: wave bursts straight from orb!
+            sweepPhase = "wave";
+            sweepWaveStart = now;
+            scrollToOverviewInstant();
+            bindSweepInterrupt();
+          }
+          sweepRaf = requestAnimationFrame(stepSweep);
+          return;
+        }
+
+        var since = now - sweepWaveStart;
+        var k = clamp(since / waveMs, 0, 1);
+        if (k >= 1) {
+          teardownSweepOverlay();
+          return;
+        }
+
+        var pw = sweepOverlay.width;
+        var ph = sweepOverlay.height;
+        // Smooth radial expansion so the circular distortion ring crosses mid-screen gracefully
+        var travelK = 1 - Math.pow(1 - k, 2.0);
+        var front = travelK * (maxDist + bandW * 2.0);
+        var rel = Math.max(0, 1 - since / 280);
+        var gNow = breakGather * rel * rel;
+        var rampIn = clamp(since / 90, 0, 1);
+        var fadeOut = 1 - (k > 0.66 ? Math.pow((k - 0.66) / 0.34, 1.5) : 0);
+        var waveAlpha = rampIn * fadeOut;
+        var edgeWindow = clamp((k - 0.1) / 0.68, 0, 1);
+        var edgeAlpha = k < 0.78 ? Math.sin(edgeWindow * Math.PI) * 0.52 : 0;
+
+        eng.ensureSize(pw, ph);
+        gl.viewport(0, 0, pw, ph);
+        gl.disable(gl.BLEND);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(progWave);
+        eng.bindQuad(progWave, "aPos");
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, heroSnapTex);
+        gl.uniform1i(uWave.uPage, 0);
+
+        gl.uniform2f(uWave.uRes, vw, vh);
+        gl.uniform2f(uWave.uOrigin, sweepOrigin.x, sweepOrigin.y);
+        gl.uniform1f(uWave.uDpr, sweepDpr);
+        gl.uniform1f(uWave.uTime, since / 1000);
+        gl.uniform1f(uWave.uFront, front);
+        gl.uniform1f(uWave.uBandW, bandW);
+        gl.uniform1f(uWave.uGather, gNow);
+        gl.uniform1f(uWave.uSpan, sweepSpan);
+        gl.uniform1f(uWave.uScale, scale);
+        gl.uniform1f(uWave.uAmp, 36 * scale);
+        gl.uniform1f(uWave.uAberr, 7.0 * scale);
+        gl.uniform1f(uWave.uSwell, 18 * scale);
+        gl.uniform1f(uWave.uEdge, 20 * scale);
+        gl.uniform1f(uWave.uEdgeAlpha, edgeAlpha);
+        gl.uniform1f(uWave.uWaveAlpha, waveAlpha);
+        gl.uniform1f(uWave.uDots, 0.5);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        eng.copyTo2D(sweepCtx, pw, ph);
+
+        sweepRaf = requestAnimationFrame(stepSweep);
+      }
+      sweepRaf = requestAnimationFrame(stepSweep);
+    }
+
+    function syncShimmer() {
+      if (!bandEl || !litEl) return;
+      var txt = (litEl.textContent || "").trim();
+      var spread = Math.max(44, Math.min(110, 4 * txt.length));
+      var mask = "linear-gradient(90deg, transparent, #000, transparent) center / " + spread + "px 100% no-repeat";
+      bandEl.style.mask = mask;
+      bandEl.style.webkitMask = mask;
+
+      var shouldRun = visible && state === "idle" && spCollapse.x < 0.25 && !prefersReducedMotion();
+      if (shouldRun === shimmering) return;
+      shimmering = shouldRun;
+      for (var i = 0; i < shimmerAnims.length; i++) shimmerAnims[i].cancel();
+      shimmerAnims = [];
+      if (!shouldRun || typeof bandEl.animate !== "function") return;
+      var timing = { duration: 2200, iterations: Infinity };
+      shimmerAnims = [
+        bandEl.animate({ transform: ["translateX(-75%)", "translateX(75%)"] }, timing),
+        litEl.animate({ transform: ["translateX(75%)", "translateX(-75%)"] }, timing),
+      ];
+    }
+
+    function paintSlideBackdrop(padX, padTop, padBottom, dpr) {
+      if (!eng || eng.lost || !backTex) return;
+      var tw = Math.max(2, Math.round((W + padX * 2) * dpr));
+      var th = Math.max(2, Math.round((h + padTop + padBottom) * dpr));
+      if (backCanvas.width !== tw || backCanvas.height !== th) {
+        backCanvas.width = tw;
+        backCanvas.height = th;
+      }
+      var bctx = backCanvas.getContext("2d");
+      if (!bctx) return;
+      bctx.save();
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Warm travertine hero ground
+      bctx.fillStyle = "#F2EBE3";
+      bctx.fillRect(0, 0, W + padX * 2, h + padTop + padBottom);
+
+      // Recessed track pill bed
+      var off = clamp(spCollapse.x, 0, 1) * travel;
+      var trackX = padX + off;
+      var trackW = Math.max(h, W - off);
+      var r = h * 0.5;
+      bctx.beginPath();
+      bctx.roundRect(trackX, padTop, trackW, h, r);
+      bctx.fillStyle = "rgba(23, 23, 23, 0.09)";
+      bctx.fill();
+
+      // Label text inside track fades cleanly by 32% drag so dragged lens stays crystal clear
+      var p = clamp(spX.x / travel, 0, 1);
+      var labelAlpha = clamp(1 - p * 3.1, 0, 1) * (1 - clamp(spCollapse.x * 3, 0, 1));
+      if (labelAlpha > 0.03) {
+        var dimSpan = root.querySelector(".lg-slide__dim");
+        var txt = dimSpan ? (dimSpan.textContent || "").trim() : "";
+        if (txt) {
+          var cs = getComputedStyle(root);
+          bctx.globalAlpha = labelAlpha;
+          bctx.font = (cs.fontWeight || "500") + " " + (cs.fontSize || "15.5px") + " " + (cs.fontFamily || "sans-serif");
+          bctx.fillStyle = "rgba(23, 23, 23, 0.72)";
+          bctx.textAlign = "center";
+          bctx.textBaseline = "middle";
+          var labelCenterX = padX + h + (W - h - 12) * 0.5 + 12 * p;
+          bctx.fillText(txt, labelCenterX, padTop + h * 0.5);
+        }
+      }
+      bctx.restore();
+      eng.uploadTexture(backTex, backCanvas, true, true);
+    }
+
+    function measure() {
+      var rect = root.getBoundingClientRect();
+      if (rect.width < 80 || rect.height < 36) return;
+      W = rect.width;
+      h = rect.height;
+      d = thumbEl.offsetWidth || Math.max(36, h - 8);
+      pad = (h - d) * 0.5;
+      travel = Math.max(1, W - h);
+      margin = Math.max(0, -bed.offsetTop || 8);
+      if (arrived && input === "none") {
+        spX.x = travel;
+      }
+    }
+
+    function writeDomAndGlass() {
+      var p = clamp(spX.x / travel, 0, 1);
+      var c = clamp(spCollapse.x, 0, 1);
+      var off = c * travel;
+      var r = d * 0.5;
+      var push = input === "drag" ? 0 : Math.max(0, -spX.x);
+      var squash = Math.min(SQUASH, (SQUASH_RATE * push) / Math.max(d, 1));
+      var shown = Math.max(spX.x, -(pad + r * squash));
+      var speed = clamp(Math.abs(spX.v) / (22 * Math.max(d, 1)), 0, 1);
+      var lead = Math.min(OVERFLOW, WALL_GIVE * Math.min(pad, Math.max(0, -shown)));
+      var stretch = Math.min(OVERFLOW, RUBBER_TRACK * Math.max(0, shown - travel));
+      var stretchX = (1 + STRETCH_W * speed) * (1 - squash) * (1 + POP * spPopX.x);
+      var stretchY = (1 - STRETCH_H * speed) * (1 + SQUASH_TALL * squash) * (1 + POP * spPopY.x);
+
+      thumbEl.style.translate = shown.toFixed(2) + "px";
+      discEl.style.scale =
+        Math.abs(stretchX - 1) > 0.004 || Math.abs(stretchY - 1) > 0.004
+          ? stretchX.toFixed(3) + " " + stretchY.toFixed(3)
+          : "";
+      track.style.left = (off - lead).toFixed(2) + "px";
+      track.style.right = (-stretch).toFixed(2) + "px";
+
+      // Elastic membrane bulge around held thumb
+      var amp = Math.max(0, spSwell.x) * BULGE * h * (1 + BULGE_SPEED * speed);
+      var trackW = W - off + lead + stretch;
+      if (amp > 0.03 && trackW - h > 1 && !prefersReducedMotion()) {
+        var R = h * 0.5;
+        var reach = (BULGE_REACH * d) * 0.5;
+        var centre = pad + shown + r - off + lead;
+        var steps = Math.max(2, Math.round((trackW - h) / 8));
+        var upper = "";
+        var lower = "";
+        for (var i = 0; i <= steps; i++) {
+          var ax = R + ((trackW - h) * i) / steps;
+          var up = amp * Math.exp(-Math.pow((ax - centre) / Math.max(reach, 1), 2));
+          upper += "L" + ax.toFixed(1) + " " + (margin - up).toFixed(2);
+          lower = "L" + ax.toFixed(1) + " " + (margin + h + up).toFixed(2) + lower;
+        }
+        var sUp = amp * Math.exp(-Math.pow((R - centre) / Math.max(reach, 1), 2));
+        var eUp = amp * Math.exp(-Math.pow((trackW - R - centre) / Math.max(reach, 1), 2));
+        bed.style.clipPath =
+          "path('M" +
+          R.toFixed(1) + " " + (margin - sUp).toFixed(2) +
+          upper +
+          "A" + R.toFixed(1) + " " + (R + eUp).toFixed(2) + " 0 0 1 " +
+          (trackW - R).toFixed(1) + " " + (margin + h + eUp).toFixed(2) +
+          lower +
+          "A" + R.toFixed(1) + " " + (R + sUp).toFixed(2) + " 0 0 1 " +
+          R.toFixed(1) + " " + (margin - sUp).toFixed(2) + "Z')";
+        bulged = true;
+      } else if (bulged) {
+        bed.style.clipPath = REST_CLIP;
+        bulged = false;
+      }
+
+      var fade = clamp(1 - p * 3.1, 0, 1) * (1 - clamp(c * 3, 0, 1));
+      labelEl.style.translate = (12 * p).toFixed(2) + "px";
+      labelEl.style.opacity = fade.toFixed(3);
+      var statusOp = clamp((c - 0.42) * 1.8, 0, 1);
+      statusEl.style.opacity = (statusOp * statusOp * (3 - 2 * statusOp)).toFixed(3);
+
+      var u = clamp(spDissolve.x, 0, 1);
+      var k = clamp(spMorph.x, 0, 1);
+      var useWebGL = Boolean(eng && !eng.lost && ctx && !prefersReducedTransparency());
+      doneEl.style.opacity = useWebGL ? "0" : Math.sqrt(u).toFixed(3);
+      bed.style.opacity = u > 0 ? (1 - u).toFixed(3) : "";
+      markEl.style.opacity = (1 - u).toFixed(3);
+      checkEl.style.opacity = u.toFixed(3);
+      if (inkPath && checkPath) {
+        var dStr = markPathFor(k);
+        inkPath.setAttribute("d", dStr);
+        checkPath.setAttribute("d", dStr);
+      }
+
+      var nowStr = String(Math.round(p * 100));
+      if (nowStr !== valueNow) {
+        valueNow = nowStr;
+        root.setAttribute("aria-valuenow", nowStr);
+      }
+
+      // Render circular WebGL2 liquid-glass thumb
+      if (useWebGL) {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var spill = state !== "idle" ? 32 : 0;
+        var padX = Math.round(d * 0.55 + 14) + OVERFLOW + spill;
+        var padTop = Math.round(d * 0.35 + 10) + spill;
+        var padBottom = Math.round(d * 0.8 + 12) + spill;
+        var cw = W + padX * 2;
+        var ch = h + padTop + padBottom;
+        var pw = Math.round(cw * dpr);
+        var ph = Math.round(ch * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+        canvas.style.left = -padX + "px";
+        canvas.style.top = -padTop + "px";
+        canvas.style.width = cw + "px";
+        canvas.style.height = ch + "px";
+
+        paintSlideBackdrop(padX, padTop, padBottom, dpr);
+
+        var pc = clamp(spPress.x, 0, 1);
+        var frost = 1 - pc;
+        var thumbCx = padX + pad + shown + r;
+        var thumbCy = padTop + h * 0.5;
+        var rx = r * (1 + SWELL * clamp(spPress.x, -0.1, 1.15)) * stretchX;
+        var ry = r * (1 + SWELL * clamp(spPress.x, -0.1, 1.15)) * stretchY;
+        // Dissolve white frosted glass [1, 1, 1] -> rich Apple Azure-Cobalt [0.08, 0.44, 0.96] (#1470F5)
+        var col = [
+          lerp(1.0, 0.08, u),
+          lerp(1.0, 0.44, u),
+          lerp(1.0, 0.96, u),
+        ];
+
+        renderBilalGlass(ctx, pw, ph, {
+          unit: dpr,
+          dpr: dpr,
+          cx: thumbCx,
+          cy: thumbCy,
+          hw: rx,
+          hh: ry,
+          radius: Math.min(rx, ry),
+          bevel: Math.min(rx, ry) * lerp(0.45, 0.65, pc),
+          textured: pc > 0.04 && u < 0.45,
+          backTex: backTex,
+          aroundTex: backTex,
+          aroundBox: [0, 0, cw, ch],
+          aroundScale: dpr,
+          mirror: pc > 0.06 && u < 0.45,
+          surface: [0.949, 0.922, 0.89],
+          color: col,
+          frost: u > 0.3 ? 0 : frost * 0.92,
+          frostBlur: lerp(0.4, 3.0, frost),
+          frostMix: u > 0.3 ? 0 : lerp(0.16, 0.92, frost),
+          refract: lerp(4, 20, pc) * (1 - u),
+          mag: 0.12 * pc * (1 - u),
+          disp: 0.24 * pc * (1 - u),
+          rim: lerp(0.48, 0.64, Math.max(pc, u)),
+          fresnel: lerp(0.28, 0.4, Math.max(pc, u)),
+          caustic: 0.16,
+          inner: lerp(0.08, 0.16, Math.max(pc, u)),
+          topRefl: lerp(0.18, 0.28, Math.max(pc, u)),
+          topBase: 0.02,
+          edgeClear: pc * 0.2,
+          saturation: 1.25,
+          borderColor: u > 0.4 ? [0.65, 0.86, 1] : [1, 1, 1],
+          borderWidth: 0.85,
+          borderAlpha: u > 0.4 ? 0.34 : lerp(0.6, 0.38, pc),
+          shadow: lerp(0.09, 0.14, pc),
+          shadowSoft: lerp(8, 13, pc),
+          shadowOffset: lerp(2.5, 6, pc),
+          glow: [0, 0, Math.max(26, d * 1.25), glowAmt],
+        });
+        root.setAttribute("data-glass-moving", "");
+      } else {
+        root.removeAttribute("data-glass-moving");
+      }
+
+      // Live Page-Bend coupling ONLY while actively dragging/gliding/un-bending from idle (never during post-sweep reset or after confirm!)
+      if (state === "idle" && !reopening && !homing && !sweeping && !prefersReducedMotion() && !prefersReducedTransparency()) {
+        if (p > 0.015 && (input !== "none" || locked || leanActive)) {
+          if (!leanActive) ensureHeroOverlay();
+          if (leanActive) {
+            curLeanGather = 0.78 * Math.pow(p, 1.5);
+            curLeanHaze = 0.9 * Math.pow(p, 1.4);
+            drawHeroLean(curLeanGather, curLeanHaze);
+          }
+        } else if (leanActive && input === "none" && !locked && p <= 0.015) {
+          teardownSweepOverlay();
+        }
+      }
+    }
+
+    function commitSlide() {
+      if (locked) return;
+      locked = true;
+      input = "none";
+      root.style.cursor = "";
+      nudged = true;
+    }
+
+    function triggerConfirm() {
+      state = "pending";
+      root.setAttribute("data-state", "pending");
+      syncShimmer();
+      // Immediately promote to confirmed visual state once track collapses, then launch Distortion Wave!
+      setTimeout(function () {
+        if (!locked) return;
+        state = "success";
+        root.setAttribute("data-state", "success");
+        schedule();
+        launchOverviewSweep();
+      }, 140);
+    }
+
+    function resetSlide() {
+      if (state === "idle" && !locked && !arrived && spX.x < 1) return;
+      teardownSweepOverlay();
+      state = "idle";
+      root.setAttribute("data-state", "idle");
+      locked = false;
+      arrived = false;
+      reopening = false;
+      homing = false;
+      greeted = false;
+      input = "none";
+      spX.x = 0; spX.v = 0;
+      spPress.x = 0; spPress.v = 0;
+      spSwell.x = 0; spSwell.v = 0;
+      spCollapse.x = 0; spCollapse.v = 0;
+      spDissolve.x = 0; spDissolve.v = 0;
+      spMorph.x = 0; spMorph.v = 0;
+      spPopX.x = 0; spPopX.v = 0;
+      spPopY.x = 0; spPopY.v = 0;
+      glowAmt = 0; glowHold = 0;
+      writeDomAndGlass();
+      syncShimmer();
+    }
+
+    function tick(now) {
+      rafId = 0;
+      var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+      lastT = now;
+      var still = prefersReducedMotion();
+
+      var goal = locked ? travel : 0;
+      if (input === "drag") {
+        goal = dragGoal < 0 ? (pad * dragGoal) / (d * 0.5 - dragGoal) : Math.min(dragGoal, travel);
+      } else if (input === "glide") {
+        glideProgress = still ? 1 : Math.min(1, glideProgress + dt / 0.42);
+        var eg = glideProgress * glideProgress * (3 - 2 * glideProgress);
+        goal = eg * travel;
+        if (glideProgress >= 1) commitSlide();
+      } else if (input === "keys") {
+        goal = keyVal * travel;
+      }
+
+      var moving = false;
+      if (still) {
+        spX.x = goal;
+        spX.v = 0;
+        spPress.x = spPress.v = 0;
+        spSwell.x = spSwell.v = 0;
+      } else {
+        var following = input === "drag" || input === "glide";
+        if (input !== "none") homing = false;
+        var a = stepSpring(spX, goal, following ? SPRINGS.drag : homing ? HOME : SPRINGS.slide, dt);
+        if (!a) homing = false;
+        var lensOpen = following || Math.abs(spX.x - goal) > d * 0.06;
+        var b = stepSpring(spPress, lensOpen ? 1 : 0, SPRINGS.press, dt);
+        var e = stepSpring(spSwell, following ? 1 : 0, MEMBRANE, dt);
+        moving = a || b || e;
+      }
+
+      if (locked && !arrived && !reopening && Math.abs(spX.x - travel) <= Math.max(4, d * 0.08)) {
+        arrived = true;
+        triggerConfirm();
+      }
+
+      var collapseTarget = arrived ? 1 : 0;
+      var closing = still
+        ? ((spCollapse.x = collapseTarget), (spCollapse.v = 0), false)
+        : stepSpring(spCollapse, collapseTarget, DRAW_SPRING, dt);
+
+      var freed = false;
+      if (reopening && spCollapse.x <= 0.1) {
+        reopening = false;
+        locked = false;
+        freed = true;
+        homing = true;
+      }
+
+      var confirmed = state === "success" && input === "none" && spCollapse.x > 0.72;
+      if (confirmed && !greeted && !still) {
+        spPopX.v += 22;
+        spPopY.v += 15;
+        glowAmt = 0.65;
+        glowHold = 0.06;
+      }
+      greeted = confirmed;
+
+      var dissolveTarget = confirmed ? 1 : 0;
+      var morphTarget = confirmed ? 1 : 0;
+      var marking = false;
+      if (still) {
+        spDissolve.x = dissolveTarget;
+        spMorph.x = morphTarget;
+        spPopX.x = spPopY.x = 0;
+        spDissolve.v = spMorph.v = spPopX.v = spPopY.v = 0;
+      } else {
+        var m1 = stepSpring(spDissolve, dissolveTarget, DISSOLVE, dt);
+        var m2 = stepSpring(spMorph, morphTarget, MORPH, dt);
+        var m3 = stepSpring(spPopX, 0, SPRINGS.hoverX, dt);
+        var m4 = stepSpring(spPopY, 0, SPRINGS.hoverY, dt);
+        marking = m1 || m2 || m3 || m4;
+      }
+
+      if (glowAmt > 0.005) {
+        if (glowHold > 0) glowHold = Math.max(0, glowHold - dt);
+        else glowAmt *= Math.exp(-9 * dt);
+        if (glowAmt <= 0.005) glowAmt = 0;
+      }
+
+      writeDomAndGlass();
+      syncShimmer();
+
+      if (!still && (moving || closing || marking || freed || glowAmt > 0 || input === "glide")) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        lastT = 0;
+        setLoopActive("hero_slide", false);
+      }
+    }
+
+    function schedule() {
+      if (prefersReducedMotion()) {
+        tick(performance.now());
+        return;
+      }
+      if (!rafId) {
+        lastT = 0;
+        setLoopActive("hero_slide", true);
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function localX(ev) {
+      return ev.clientX - root.getBoundingClientRect().left;
+    }
+
+    var downAtRest = false;
+    root.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || locked || state !== "idle") return;
+      var at = localX(e);
+      var left = pad + spX.x;
+      downX = e.clientX;
+      downTime = performance.now();
+      downAtRest = spX.x < 12;
+      nudged = true;
+      // Only grabbing the thumb (or starting a drag from rest) begins a drag; never auto-glide on mousedown
+      if (at >= left - 20 && at <= left + d + 24) {
+        input = "drag";
+        finger = e.pointerId;
+        grab = at - spX.x;
+        dragGoal = spX.x;
+        trail = [{ x: spX.x, t: e.timeStamp }];
+        try { root.setPointerCapture(e.pointerId); } catch (_) {}
+        root.style.cursor = "grabbing";
+        schedule();
+      } else if (downAtRest) {
+        // Track click candidate: wait for clean pointerup before deciding to glide
+        input = "drag";
+        finger = e.pointerId;
+        grab = at;
+        dragGoal = 0;
+        trail = [{ x: 0, t: e.timeStamp }];
+        try { root.setPointerCapture(e.pointerId); } catch (_) {}
+        schedule();
+      }
+    });
+
+    root.addEventListener("pointermove", function (e) {
+      if (input !== "drag" || e.pointerId !== finger) return;
+      dragGoal = localX(e) - grab;
+      var t = e.timeStamp;
+      trail.push({ x: dragGoal, t: t });
+      while (trail.length > 2 && t - trail[0].t > FLICK.window) trail.shift();
+      if (dragGoal >= travel) commitSlide();
+      schedule();
+    });
+
+    function onPointerEnd(e) {
+      if (input !== "drag" || e.pointerId !== finger) return;
+      finger = -1;
+      root.style.cursor = "";
+      var elapsed = performance.now() - downTime;
+      var moved = Math.abs(e.clientX - downX);
+      var way = clamp(dragGoal, 0, travel) / travel;
+      var first = trail[0];
+      var speed =
+        first && e.timeStamp - first.t > 0 && e.timeStamp - first.t <= FLICK.window * 2
+          ? (dragGoal - first.x) / (e.timeStamp - first.t)
+          : 0;
+      trail = [];
+
+      if (e.type === "pointerup" && downAtRest && moved < 6 && elapsed < 260) {
+        // Deliberate stationary click from rest: glide smoothly to explore!
+        input = "glide";
+        glideProgress = clamp(spX.x / travel, 0, 1);
+      } else if (e.type === "pointerup" && (way >= 0.86 || (way >= FLICK.from && speed >= FLICK.speed))) {
+        commitSlide();
+      } else {
+        input = "none";
+      }
+      schedule();
+    }
+    root.addEventListener("pointerup", onPointerEnd);
+    root.addEventListener("pointercancel", onPointerEnd);
+
+    root.addEventListener("keydown", function (e) {
+      var k = e.key;
+      var handled =
+        k === "Enter" ||
+        k === " " ||
+        k === "End" ||
+        k === "Home" ||
+        k === "ArrowRight" ||
+        k === "ArrowLeft" ||
+        k === "ArrowUp" ||
+        k === "ArrowDown";
+      if (!handled) return;
+      e.preventDefault();
+      if (locked || state !== "idle") return;
+      if (k === "Enter" || k === " " || k === "End") {
+        nudged = true;
+        input = "glide";
+        glideProgress = clamp(spX.x / travel, 0, 1);
+        schedule();
+        return;
+      }
+      var delta = k === "ArrowRight" || k === "ArrowUp" ? 0.14 : k === "ArrowLeft" || k === "ArrowDown" ? -0.14 : 0;
+      if (delta || k === "Home") {
+        nudged = true;
+        keyVal = k === "Home" ? 0 : clamp((input === "keys" ? keyVal : 0) + delta, 0, 1);
+        input = "keys";
+        if (keyVal >= 0.96) commitSlide();
+        else if (keyVal <= 0.01) input = "none";
+        schedule();
+      }
+    });
+
+    // Reset slider gracefully when user scrolls back up to the Hero
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!sweeping && state !== "idle" && (window.scrollY || 0) < 48) {
+          resetSlide();
+        }
+      },
+      { passive: true }
+    );
+
+    if (typeof IntersectionObserver === "function") {
+      new IntersectionObserver(function (entries) {
+        visible = Boolean(entries[0] && entries[0].isIntersecting);
+        syncShimmer();
+      }).observe(root);
+    }
+
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(function () {
+        measure();
+        writeDomAndGlass();
+      }).observe(root);
+    }
+
+    window.addEventListener("theodic:langchange", function () {
+      requestAnimationFrame(function () {
+        measure();
+        syncShimmer();
+        writeDomAndGlass();
+      });
+    });
+
+    if (eng) {
+      eng.onContextEvent({
+        onLost: function () {
+          teardownSweepOverlay();
+          writeDomAndGlass();
+        },
+        onRestored: function () {
+          backTex = eng.gl.createTexture();
+          heroSnapTex = null;
+          measure();
+          writeDomAndGlass();
+        },
+      });
+    }
+
+    // Subtle battery-friendly idle nudge (up to 3 gentle nudges until interacted with)
+    var nudgeCount = 0;
+    var nudgeTimer = setInterval(function () {
+      if (nudged || nudgeCount >= 3) {
+        clearInterval(nudgeTimer);
+        return;
+      }
+      if (!visible || locked || state !== "idle" || input !== "none" || prefersReducedMotion() || document.hidden) {
+        return;
+      }
+      nudgeCount++;
+      spX.v = 6.8 * d;
+      schedule();
+    }, 6500);
+
+    measure();
+    writeDomAndGlass();
+    syncShimmer();
+
+    heroSlideApi = {
+      trigger: function () {
+        if (locked || state !== "idle") return false;
+        nudged = true;
+        input = "glide";
+        glideProgress = 0;
+        schedule();
+        return true;
+      },
+      reset: resetSlide,
+      getState: function () {
+        return { state: state, sweeping: sweeping, leanActive: leanActive, valueNow: valueNow };
+      },
+    };
+    return heroSlideApi;
+  }
+
   function copyText(str) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       navigator.clipboard.writeText(str).catch(function () {});
@@ -3823,52 +5151,24 @@
       });
     }
 
-    // D. Signature Single GlassActionButton on #contact (metaball arrow droplet merge!)
+    // D. #contact Primary Obsidian Pill CTA (harmonized unified 52px pill paired with Stone Sandbox pill)
     var contactMail = document.querySelector('#contact a[href^="mailto:hello@theodic.com"]');
     var contactGroup = [];
     cohesionGroups.push(contactGroup);
     if (contactMail && !contactMail.getAttribute("data-lg-action")) {
       contactMail.setAttribute("data-lg-action", "true");
-      contactMail.classList.add("lg-action-btn");
-
-      // Wrap arrow inside droplet orb + add animated check icon (static text span untouched for check_content.py!)
-      var existingArrow = contactMail.querySelector("svg.btn__arrow");
-      var orb = document.createElement("span");
-      orb.className = "lg-action-orb";
-      orb.setAttribute("aria-hidden", "true");
-      if (existingArrow) {
-        existingArrow.classList.add("lg-action-icon--arrow");
-        orb.appendChild(existingArrow);
-      }
-      var checkSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      checkSvg.setAttribute("viewBox", "0 0 24 24");
-      checkSvg.setAttribute("fill", "none");
-      checkSvg.setAttribute("stroke", "currentColor");
-      checkSvg.setAttribute("stroke-width", "2.4");
-      checkSvg.setAttribute("stroke-linecap", "round");
-      checkSvg.setAttribute("stroke-linejoin", "round");
-      checkSvg.setAttribute("class", "lg-action-icon--check");
-      checkSvg.setAttribute("aria-hidden", "true");
-      var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", "M4.5 12.75l6 6 9-13.5");
-      checkSvg.appendChild(path);
-      orb.appendChild(checkSvg);
-      contactMail.appendChild(orb);
-
       var actionInst = attachGlassButton(contactMail, {
         id: "contact_action",
         material: "tinted",
         tone: "obsidian",
         pull: true,
         darkSurface: false,
-        actionDroplet: true,
+        actionDroplet: false,
         group: contactGroup,
       });
 
-      var resetTimer = 0;
       contactMail.addEventListener("click", function () {
         copyText("hello@theodic.com");
-        contactMail.setAttribute("data-action-state", "merged");
         if (actionInst) actionInst.pulse();
         var pack = TOAST_COPY[getLang()] || TOAST_COPY.en;
         showGlassToast({
@@ -3876,24 +5176,26 @@
           title: pack.mailTitle,
           description: pack.mailDesc,
         });
-        clearTimeout(resetTimer);
-        resetTimer = setTimeout(function () {
-          contactMail.removeAttribute("data-action-state");
-          if (actionInst) actionInst.wake();
-        }, 3200);
       });
     }
 
-    // E. #contact Sandbox CTA (clear glass + cohesion sibling with mail action button)
+    // E. #contact Sandbox CTA (harmonious warm architectural stone-pill beside Obsidian ActionButton)
     var contactSandbox = document.querySelector('#contact .cta__actions .btn--outline-dark');
     if (contactSandbox) {
       attachGlassButton(contactSandbox, {
         id: "contact_sandbox",
-        material: "clear",
+        material: "tinted",
+        tone: "stone-pill",
         pull: true,
         darkSurface: false,
         group: contactGroup,
       });
+    }
+
+    // E2. Hero Slide-to-Explore Launch Control (GlassSlideToConfirm + pullPage bend + distortion wave)
+    var heroSlide = document.querySelector("[data-hero-slide]");
+    if (heroSlide) {
+      attachHeroSlideToConfirm(heroSlide);
     }
 
     // F. Utility Controls (Marquee toggle, Pipeline toggle, Graph Reset)
@@ -3974,6 +5276,9 @@
     getPendingLang: getPendingLang,
     gatherPageAt: gatherPageAt,
     toast: showGlassToast,
+    triggerHeroSweep: function () { return heroSlideApi ? heroSlideApi.trigger() : false; },
+    resetHeroSlide: function () { if (heroSlideApi) heroSlideApi.reset(); },
+    getHeroSlideState: function () { return heroSlideApi ? heroSlideApi.getState() : null; },
     initAll: initAllSurfaces,
   };
 
