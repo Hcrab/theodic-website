@@ -801,15 +801,15 @@
     "  if (px.y < uAbove) { outColor = vec4(0.0); return; }",
     "  vec2 d = px - uO;",
     "  float dist = length(d);",
-    "  float within = 1.0 - smoothstep(0.62 * uReach, uReach, dist);",
+    "  float within = 1.0 - smoothstep(0.6 * uReach, uReach, dist);",
     "  float near = exp(-dist / max(uLean.y * uSpan, 1.0));",
     "  vec2 move = d * uGather * uLean.x * near * within;",
-    "  float hazeZone = exp(-dist / max(0.24 * uSpan, 1.0));",
-    "  float blur = uHaze * 5.2 * uScale * hazeZone * smoothstep(42.0, 42.0 + 0.16 * uSpan, dist) * within;",
-    "  float topEdge = smoothstep(uAbove, uAbove + 18.0, px.y);",
-    "  move *= topEdge;",
-    "  blur *= topEdge;",
-    "  float shown = smoothstep(0.18, 1.15, length(move) + blur);",
+    "  float blur = uHaze * 2.8 * uScale * near * near * smoothstep(44.0, 44.0 + 0.18 * uSpan, dist) * within;",
+    "  float topEdge = smoothstep(uAbove, uAbove + 16.0, px.y);",
+    "  float rightEdge = smoothstep(0.99, 0.62, vUV.x);",
+    "  move *= topEdge * rightEdge;",
+    "  blur *= topEdge * rightEdge;",
+    "  float shown = smoothstep(0.2, 1.2, length(move) + blur);",
     "  if (uKeep.z > 0.0) {",
     "    vec2 q = abs(px - uKeep.xy) - uKeep.zw + uKeepR;",
     "    shown *= smoothstep(-0.75, 0.75, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uKeepR);",
@@ -820,96 +820,342 @@
     "}",
   ].join("\n");
 
-  // Full-screen Radial Distortion Wave Sweep (ported from bilalgursen/liquid-glass glass-sweep.ts + Distortion Waves)
-  // Renders refracted Hero ahead of the expanding ring, luminous prismatic wave + hairline + particles on the crest,
-  // screen-edge rim glow, and clears cleanly to alpha=0 behind the front to reveal the live Obsidian Overview below!
-  var HERO_SWEEP_FS = [
+  // Verbatim Distortion Waves 0.1.0 WebGL2 shaders (Jakub Antalik, libraries.dev/waves, MIT License,
+  // Copyright (c) 2026 Jakub Antalik; integrated on our single shared WebGL2 context as in
+  // bilalgursen/liquid-glass glass-wave-renderer.ts).
+  var WAVE_LUMPS = 7;
+  var WAVE_COVER_ZONE = 60.0;
+
+  var WAVE_VERT = [
+    "#version 300 es",
+    "in vec2 aPos;",
+    "out vec2 vUv;",
+    "void main() {",
+    "  vUv = aPos * 0.5 + 0.5;",
+    "  gl_Position = vec4(aPos, 0.0, 1.0);",
+    "}",
+  ].join("\n");
+
+  var WAVE_COPY_FRAG = [
     "#version 300 es",
     "precision highp float;",
-    "in vec2 vUV;",
+    "in vec2 vUv;",
+    "uniform sampler2D uTex;",
+    "uniform float uLod;",
     "out vec4 outColor;",
-    "uniform sampler2D uPage;",
-    "uniform vec2 uRes, uOrigin;",
-    "uniform float uDpr, uTime, uFront, uBandW, uGather, uSpan, uScale;",
-    "uniform float uAmp, uAberr, uSwell, uEdge, uEdgeAlpha, uWaveAlpha, uDots;",
-    "#define PI 3.14159265359",
-    "vec3 sweepPal(float t) {",
-    "  vec3 a = vec3(0.3868, 0.4775, 0.9051);",
-    "  vec3 b = vec3(0.3987, 0.2431, 0.0931);",
-    "  vec3 c = vec3(0.5, 0.5, 0.5);",
-    "  vec3 d = vec3(0.4333, 0.0268, 0.7671);",
-    "  return clamp(a + b * cos(6.2831853 * (c * t + d)), 0.0, 1.0);",
+    "void main() { outColor = textureLod(uTex, vUv, uLod); }",
+  ].join("\n");
+
+  var WAVE_BLUR_FRAG = [
+    "#version 300 es",
+    "precision highp float;",
+    "in vec2 vUv;",
+    "uniform sampler2D uTex;",
+    "uniform vec2 uStep;",
+    "uniform float uSigma;",
+    "out vec4 outColor;",
+    "void main() {",
+    "  float r = ceil(uSigma * 3.0);",
+    "  vec4 acc = vec4(0.0);",
+    "  float wsum = 0.0;",
+    "  for (float i = -48.0; i <= 48.0; i += 1.0) {",
+    "    if (abs(i) > r) continue;",
+    "    float w = exp(-0.5 * i * i / (uSigma * uSigma));",
+    "    acc += texture(uTex, vUv + uStep * i) * w;",
+    "    wsum += w;",
+    "  }",
+    "  outColor = acc / wsum;",
     "}",
-    "vec3 sampleHero(vec2 p, float lod) {",
-    "  return textureLod(uPage, clamp(p / uRes, vec2(0.001), vec2(0.999)), lod).rgb;",
+  ].join("\n");
+
+  var WAVE_MAIN_FRAG = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform vec2 uSize;",
+    "uniform vec2 uPx;",
+    "uniform float uF[19];",
+    "uniform sampler2D uC0, uC1, uC2;",
+    "uniform sampler2D uR0, uR1, uR2;",
+    "uniform int uContent, uRevealed, uLens, uLive, uSame, uRound;",
+    "uniform float uFloor, uRelease;",
+    "uniform float uAmplitude, uLensWidth, uAberration;",
+    "uniform float uBlur, uBlurAhead, uBlurBehind, uNear;",
+    "uniform vec3 uPal[9];",
+    "uniform int uPalCount;",
+    "uniform vec3 uAhead, uBehind;",
+    "uniform float uLead, uTail, uStrength;",
+    "uniform float uRimWidth, uRimSoftness, uCorner, uUneven, uPulse;",
+    "uniform float uHairW, uHairO, uHairWhite;",
+    "uniform vec3 uLumps[7];",
+    "out vec4 outColor;",
+    "const float coverZone = 60.0;",
+    "const float PI = 3.14159265;",
+    "struct Field { float d; vec2 n; vec2 q; vec2 raw; float g; };",
+    "float heldAt(vec2 p) {",
+    "  if (uF[16] <= 0.0) return 1.0;",
+    "  return smoothstep(uF[16] * 0.9, uF[16] * 1.8, length(p - vec2(uF[0], uF[1])));",
+    "}",
+    "Field fieldAt(vec2 p) {",
+    "  vec2 raw = p - vec2(uF[0], uF[1]);",
+    "  float cs = cos(uF[14]), sn = sin(uF[14]);",
+    "  vec2 q = vec2(cs * raw.x + sn * raw.y, -sn * raw.x + cs * raw.y);",
+    "  float spine = uF[2], radius = uF[3], squash = uF[4], time = uF[5], swell = uF[7];",
+    "  float mx = q.x * squash;",
+    "  vec2 v = vec2(max(abs(mx) - spine, 0.0), q.y);",
+    "  float l = max(length(v), 1e-3);",
+    "  vec2 grad = vec2(v.x * sign(q.x) * squash, v.y) / l;",
+    "  float g = max(length(grad), 1e-3);",
+    "  float bend;",
+    "  if (uF[15] > 0.5) {",
+    "    float a = atan(q.y, q.x);",
+    "    bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);",
+    "  } else {",
+    "    float s = mx * 0.0058;",
+    "    bend = 0.62 * sin(s + time * 1.1) + 0.38 * sin(s * 2.1 - time * 1.5 + 1.7);",
+    "  }",
+    "  vec2 n = grad / g;",
+    "  Field o;",
+    "  o.d = (l - radius) / g + swell * bend;",
+    "  o.n = vec2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);",
+    "  o.q = q;",
+    "  o.raw = raw;",
+    "  o.g = g;",
+    "  return o;",
+    "}",
+    "vec3 side(sampler2D a, sampler2D b, sampler2D c, vec2 s, float tn, float tf) {",
+    "  vec2 uv = clamp(s, vec2(0.5), uSize - 0.5) / uSize;",
+    "  vec3 col = textureLod(a, uv, 0.0).rgb;",
+    "  if (tn > 0.0) col = mix(col, textureLod(b, uv, 0.0).rgb, tn);",
+    "  if (tf > 0.0) col = mix(col, textureLod(c, uv, 0.0).rgb, tf);",
+    "  return col;",
+    "}",
+    "const vec3 spectrum[5] = vec3[5](",
+    "  vec3(0.571, 0.0, 0.0), vec3(0.343, 0.206, 0.0), vec3(0.086, 0.588, 0.086), vec3(0.0, 0.206, 0.343), vec3(0.0, 0.0, 0.571)",
+    ");",
+    "vec3 lensed(int which, vec2 s, vec2 split, float tn, float tf) {",
+    "  if (dot(split, split) < 0.0625) {",
+    "    return which == 0 ? side(uC0, uC1, uC2, s, tn, tf) : side(uR0, uR1, uR2, s, tn, tf);",
+    "  }",
+    "  vec3 o = vec3(0.0);",
+    "  for (int i = 0; i < 5; i++) {",
+    "    float along = float(i) / 4.0 * 2.0 - 1.0;",
+    "    vec3 c = which == 0 ? side(uC0, uC1, uC2, s + split * along, tn, tf) : side(uR0, uR1, uR2, s + split * along, tn, tf);",
+    "    o += c * spectrum[i];",
+    "  }",
+    "  return o;",
+    "}",
+    "float continuousRectSDF(vec2 p, vec2 halfSize, float radius) {",
+    "  float a = min(radius * 1.528665, min(halfSize.x, halfSize.y));",
+    "  vec2 q = abs(p) - (halfSize - a);",
+    "  if (q.x <= 0.0 || q.y <= 0.0) return max(abs(p.x) - halfSize.x, abs(p.y) - halfSize.y);",
+    "  const float n = 3.26;",
+    "  vec2 u = q / a;",
+    "  float norm = pow(pow(u.x, n) + pow(u.y, n), 1.0 / n);",
+    "  vec2 gg = pow(u / max(norm, 1e-4), vec2(n - 1.0));",
+    "  return (norm - 1.0) * a / max(length(gg), 1e-3);",
+    "}",
+    "float edgeSDF(vec2 p, vec2 halfSize, float radius) {",
+    "  if (uRound == 0) return continuousRectSDF(p, halfSize, radius);",
+    "  float r = min(radius, min(halfSize.x, halfSize.y));",
+    "  vec2 q = abs(p) - (halfSize - r);",
+    "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;",
+    "}",
+    "vec2 perimeterAt(vec2 p, vec2 halfSize, float r) {",
+    "  float ex = max(halfSize.x - r, 0.0);",
+    "  float ey = max(halfSize.y - r, 0.0);",
+    "  float arc = 0.5 * PI * r;",
+    "  float P = 4.0 * (ex + ey + arc);",
+    "  float ax = abs(p.x), ay = abs(p.y);",
+    "  if (ax > ex && ay > ey) {",
+    "    vec2 v = p - vec2(sign(p.x) * ex, sign(p.y) * ey);",
+    "    float a, base;",
+    "    if (p.x >= 0.0 && p.y < 0.0) { a = atan(v.x, -v.y); base = ex; }",
+    "    else if (p.x >= 0.0) { a = atan(v.y, v.x); base = ex + arc + 2.0 * ey; }",
+    "    else if (p.y >= 0.0) { a = atan(-v.x, v.y); base = 3.0 * ex + 2.0 * arc + 2.0 * ey; }",
+    "    else { a = atan(-v.y, -v.x); base = 3.0 * ex + 3.0 * arc + 4.0 * ey; }",
+    "    return vec2(base + r * clamp(a, 0.0, 0.5 * PI), P);",
+    "  }",
+    "  bool sideHit = ax > ex ? true : (ay > ey ? false : (halfSize.x - ax) < (halfSize.y - ay));",
+    "  if (sideHit) return vec2(p.x >= 0.0 ? ex + arc + (p.y + ey) : 3.0 * ex + 3.0 * arc + 2.0 * ey + (ey - p.y), P);",
+    "  return vec2(p.y < 0.0 ? (p.x >= 0.0 ? p.x : P + p.x) : ex + 2.0 * arc + 2.0 * ey + (ex - p.x), P);",
+    "}",
+    "float rimThickness(float s, float P) {",
+    "  float t = 0.08;",
+    "  for (int i = 0; i < 7; i++) {",
+    "    float ds = s - uLumps[i].x;",
+    "    ds -= P * floor(ds / P + 0.5);",
+    "    float k = ds / uLumps[i].y;",
+    "    t += uLumps[i].z * exp(-k * k);",
+    "  }",
+    "  return t / 1.0498;",
+    "}",
+    "float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }",
+    "vec3 paletteAt(float u) {",
+    "  float x = fract(u) * float(uPalCount);",
+    "  int i = min(int(x), uPalCount - 1);",
+    "  int j = i + 1 == uPalCount ? 0 : i + 1;",
+    "  float m = fract(x);",
+    "  m = m * m * (3.0 - 2.0 * m);",
+    "  return mix(uPal[i], uPal[j], m);",
+    "}",
+    "vec3 oklabToSRGB(vec3 c) {",
+    "  float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;",
+    "  float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;",
+    "  float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;",
+    "  l = l * l * l; m = m * m * m; s = s * s * s;",
+    "  vec3 lin = clamp(vec3(",
+    "    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,",
+    "    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,",
+    "    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s",
+    "  ), 0.0, 1.0);",
+    "  return mix(12.92 * lin, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), lin));",
     "}",
     "void main() {",
-    "  vec2 px = vUV * uRes;",
-    "  vec2 raw = px - uOrigin;",
-    "  float dist = length(raw);",
-    "  vec2 dir = dist > 0.001 ? raw / dist : vec2(1.0, 0.0);",
-    "  float angle = atan(raw.y, raw.x);",
-    "  float wobble = 0.62 * sin(2.0 * angle + uTime * 1.15) + 0.38 * sin(3.0 * angle - uTime * 1.55 + 1.7);",
-    "  float d = dist - uFront + uSwell * wobble;",
-    "  float bw = max(uBandW, 24.0);",
-    "  // Ahead of wavefront (d > 0) shows Hero; behind (d < 0) unveils live Overview",
-    "  float heroMask = smoothstep(-bw * 0.22, bw * 0.28, d);",
-    "  vec3 heroCol = vec3(0.0);",
-    "  if (heroMask > 0.003) {",
-    "    float near = exp(-dist / max(0.45 * uSpan, 1.0));",
-    "    vec2 leanMove = raw * uGather * 0.16 * near;",
-    "    float lensU = d / (bw * 0.85);",
-    "    float lensBell = exp(-lensU * lensU);",
-    "    vec2 lensPush = -dir * uAmp * lensBell;",
-    "    vec2 sp = px + leanMove + lensPush;",
-    "    float blurLod = clamp(lensBell * 2.6 + uGather * near * 1.35, 0.0, 3.8);",
-    "    vec2 split = dir * uAberr * lensBell;",
-    "    if (dot(split, split) > 0.1) {",
-    "      heroCol = vec3(",
-    "        sampleHero(sp + split, blurLod).r,",
-    "        sampleHero(sp, blurLod).g,",
-    "        sampleHero(sp - split, blurLod).b",
-    "      );",
+    "  vec2 p = vec2(gl_FragCoord.x, uPx.y - gl_FragCoord.y) * (uSize.x / uPx.x);",
+    "  if (uLive == 0) {",
+    "    outColor = vec4(uRevealed == 1 ? textureLod(uR0, p / uSize, 0.0).rgb : textureLod(uC0, p / uSize, 0.0).rgb, 1.0);",
+    "    return;",
+    "  }",
+    "  Field w = fieldAt(p);",
+    "  float energy = uF[6], gravity = uF[10];",
+    "  float held = heldAt(p);",
+    "  vec2 s = p;",
+    "  vec2 split = vec2(0.0);",
+    "  if (uLens == 1) {",
+    "    float u = w.d / (uLensWidth * (w.d > 0.0 ? 0.85 : 1.5));",
+    "    float lift = exp(-u * u);",
+    "    float r = max(length(w.raw), 1.0);",
+    "    vec2 swollen = w.n * energy * uAmplitude * lift * held;",
+    "    vec2 inward = w.raw / r;",
+    "    s = p - swollen + inward * gravity * exp(-r / 900.0) * held;",
+    "    split = (swollen - inward * gravity * exp(-r / 240.0) * held) * uAberration;",
+    "  }",
+    "  float bu = w.d / (w.d > 0.0 ? uBlurAhead : uBlurBehind);",
+    "  float radius = energy * uBlur * exp(-bu * bu) * held;",
+    "  float tn = clamp(radius / max(uNear, 1e-3), 0.0, 1.0);",
+    "  tn = tn * tn * (3.0 - 2.0 * tn);",
+    "  float tf = clamp((radius - uNear) / max(uBlur - uNear, 1e-3), 0.0, 1.0);",
+    "  tf = tf * tf * (3.0 - 2.0 * tf);",
+    "  float cover = 1.0;",
+    "  if (uContent == 1 && uF[17] > 0.5) cover = smoothstep(-coverZone, coverZone, w.d);",
+    "  if (uContent == 0) cover = 0.0;",
+    "  float own = uFloor;",
+    "  if (own < 1.0) {",
+    "    float moved = max(smoothstep(0.03, 0.4, length(s - p)), smoothstep(0.03, 0.4, length(split)));",
+    "    own = max(own, max(moved, smoothstep(0.0, 0.6, radius)));",
+    "    float kept = uRelease > 0.0 ? smoothstep(-uRelease - 40.0, -uRelease, w.d) : 1.0;",
+    "    if (uSame == 0 && uContent == 1) own = max(own, kept);",
+    "  }",
+    "  vec3 col = vec3(0.0);",
+    "  if (own > 0.0) {",
+    "    if (uSame == 1) {",
+    "      col = lensed(0, s, split, tn, tf);",
     "    } else {",
-    "      heroCol = sampleHero(sp, blurLod);",
+    "      bool showRevealed = uRevealed == 1 && w.d <= coverZone + 6.0 && cover < 1.0;",
+    "      if (showRevealed) col = lensed(1, s, split, tn, tf);",
+    "      if (cover > 0.0) col = mix(col, lensed(0, s, split, tn, tf), cover);",
     "    }",
     "  }",
-    "  // Prismatic wave crest + wake + pale front hairline",
-    "  float crest = exp(-pow(d / (bw * 0.38), 2.0));",
-    "  float behind = max(-d, 0.0);",
-    "  float wake = step(d, 0.0) * exp(-behind / (bw * 1.15)) * (1.0 - smoothstep(bw * 1.3, bw * 2.6, behind));",
-    "  float aheadHaze = step(0.0, d) * exp(-pow(d / (bw * 0.65), 2.0)) * 0.24;",
-    "  float hair = exp(-pow(d / max(2.2 * uScale, 1.4), 2.0));",
-    "  float turn = angle / (2.0 * PI);",
-    "  float palT = 0.12 + 0.18 * (d / bw) + 0.14 * sin(turn * 2.0 * PI * 2.0 + uTime * 0.45) + 0.06 * sin(turn * 2.0 * PI * 5.0 - uTime * 0.3) + uTime * 0.05;",
-    "  vec3 waveRgb = mix(sweepPal(palT), vec3(0.22, 0.48, 0.92), 0.35);",
-    "  vec3 frontCol = mix(waveRgb, vec3(0.97, 0.985, 1.0), 0.78);",
-    "  float waveA = clamp((crest * 0.56 + wake * 0.28 + aheadHaze) * uWaveAlpha, 0.0, 0.86);",
-    "  vec3 glowRgb = waveRgb * waveA + frontCol * hair * 0.76 * uWaveAlpha;",
-    "  float glowA = clamp(waveA + hair * 0.7 * uWaveAlpha, 0.0, 0.92);",
-    "  // Twinkling micro-specks in the trailing wake",
-    "  if (uDots > 0.01 && behind > 4.0 && behind < bw * 2.0) {",
-    "    vec2 cell = floor(px / 18.0);",
-    "    float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);",
-    "    vec2 spot = (cell + 0.22 + 0.56 * vec2(fract(h * 17.0), fract(h * 71.0))) * 18.0;",
-    "    float speck = step(1.0 - uDots * 0.3, h) * (1.0 - smoothstep(0.6, 1.8, distance(px, spot)));",
-    "    speck *= (0.45 + 0.55 * sin(uTime * 4.2 + h * 42.0)) * (1.0 - smoothstep(bw * 0.15, bw * 1.9, behind)) * uWaveAlpha;",
-    "    glowRgb += vec3(0.94, 0.98, 1.0) * speck * 0.82;",
-    "    glowA = clamp(glowA + speck * 0.75, 0.0, 1.0);",
+    "  float d = w.d, time = uF[5], glow = uF[11], rim = uF[13];",
+    "  vec2 c = p - uSize * 0.5;",
+    "  float inset = max(-edgeSDF(c, uSize * 0.5, uCorner), 0.0);",
+    "  bool nearEdge = rim > 0.0 && inset < max(uRimWidth * 2.2 * (1.0 + 1.9 * uUneven), uHairW * 0.5 + 0.75);",
+    "  if (glow <= 0.0 && !nearEdge) {",
+    "    outColor = vec4((col + dither(gl_FragCoord.xy) / 255.0) * own, own);",
+    "    return;",
     "  }",
-    "  // Subtle screen-edge luminous rim glow (never stains light sections below)",
-    "  if (uEdge > 0.5 && uEdgeAlpha > 0.004) {",
-    "    float inset = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y)) / uEdge;",
-    "    float edgeMask = exp(-inset * inset * 1.85) * smoothstep(-bw * 0.08, bw * 0.35, behind) * uEdgeAlpha;",
-    "    vec3 rimCol = mix(vec3(0.24, 0.52, 0.94), vec3(0.84, 0.92, 1.0), 0.35);",
-    "    glowRgb += rimCol * edgeMask * 0.36;",
-    "    glowA = clamp(glowA + edgeMask * 0.32, 0.0, 0.7);",
+    "  bool ring = uF[15] > 0.5;",
+    "  float turn = atan(w.q.y, w.q.x);",
+    "  float along = w.q.x * 0.0068;",
+    "  float lobes = ring",
+    "    ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)",
+    "    : 0.5 + 0.5 * sin(along * 1.3 + time * 1.4) * cos(along * 0.6 - time * 0.7 + 1.2);",
+    "  float bandA = 0.0;",
+    "  if (glow > 0.0 && d < uLead) {",
+    "    if (d >= 0.0) {",
+    "      float k = 1.0 - d / uLead;",
+    "      bandA = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);",
+    "    } else {",
+    "      bandA = pow(1.0 - clamp(-d / (uTail * mix(0.6, 1.3, lobes)), 0.0, 1.0), 2.3);",
+    "    }",
+    "    bandA *= glow * uStrength * mix(0.6, 1.0, exp(-inset / 140.0)) * held;",
     "  }",
-    "  // Premultiplied alpha composite: luminous wave over Hero mask",
-    "  vec3 outRgb = glowRgb + heroCol * heroMask * (1.0 - glowA);",
-    "  float outA = clamp(glowA + heroMask * (1.0 - glowA), 0.0, 1.0);",
-    "  if (outA < 0.002) { outColor = vec4(0.0); return; }",
-    "  outColor = vec4(clamp(outRgb, 0.0, 1.0), outA);",
+    "  float aroundA = atan(c.y / uSize.y, c.x / uSize.x);",
+    "  float rimA = 0.0;",
+    "  float hairA = 0.0;",
+    "  float shimmer = 0.5;",
+    "  if (nearEdge) {",
+    "    vec2 edge = perimeterAt(c, uSize * 0.5, uCorner);",
+    "    float thickness = 1.0;",
+    "    if (uUneven > 0.0) thickness = max(1.0 + (rimThickness(edge.x, edge.y) - 1.0) * uUneven, 0.04);",
+    "    float hk = inset / (uRimWidth * thickness);",
+    "    float hug = exp(-hk * hk);",
+    "    float reached = 1.0 - smoothstep(-uLead * 0.7, uLead * 0.5, d);",
+    "    float kept = smoothstep(-uRimSoftness, uRimSoftness, d + (uF[3] - uF[12]) / w.g);",
+    "    shimmer = 0.5 + 0.5 * sin(time * 3.4 - edge.x / edge.y * 4.0 * PI);",
+    "    rimA = hug * reached * kept * rim * mix(1.0, 0.7 + 0.3 * shimmer, uPulse);",
+    "    if (uHairW > 0.0) {",
+    "      float line = 1.0 - smoothstep(uHairW * 0.5, uHairW * 0.5 + 0.75, inset);",
+    "      float hairKept = smoothstep(-uRimSoftness, uRimSoftness, d + (uF[3] - uF[18]) / w.g);",
+    "      hairA = line * reached * hairKept * rim * uHairO",
+    "        * mix(0.5, 1.0, smoothstep(0.1, 1.5, thickness))",
+    "        * mix(1.0, 0.55 + 0.45 * shimmer, uPulse);",
+    "    }",
+    "  }",
+    "  float a = 1.0 - (1.0 - bandA) * (1.0 - rimA);",
+    "  float total = 1.0 - (1.0 - a) * (1.0 - hairA);",
+    "  if (total <= 0.0005) {",
+    "    outColor = vec4((col + dither(gl_FragCoord.xy) / 255.0) * own, own);",
+    "    return;",
+    "  }",
+    "  float flow = 0.62 + (ring ? turn / (2.0 * PI) : along * 0.2) + time * 0.13 + d * 0.0015 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));",
+    "  vec3 lab = paletteAt(flow);",
+    "  lab = mix(lab, uAhead, 0.5 * exp(-pow((d - 30.0) / 50.0, 2.0)));",
+    "  lab = mix(lab, uBehind, 0.5 * exp(-pow((d + 84.0) / 72.0, 2.0)));",
+    "  lab.yz *= 1.22;",
+    "  lab = mix(lab, vec3(0.99, 0.0, 0.0), 0.7 * exp(-pow((d + 8.0) / 26.0, 2.0)));",
+    "  vec3 rimLab = paletteAt(aroundA / (2.0 * PI) + time * (0.12 + 0.25 * uPulse) + inset * 0.0012);",
+    "  rimLab.yz *= 1.1;",
+    "  lab = mix(lab, rimLab, rimA / (rimA + bandA + 1e-4));",
+    "  vec3 rgb = oklabToSRGB(lab);",
+    "  if (hairA > 0.0) {",
+    "    vec3 hair = mix(oklabToSRGB(rimLab), vec3(1.0), uHairWhite * (0.5 + 0.5 * shimmer));",
+    "    rgb = (rgb * a * (1.0 - hairA) + hair * hairA) / total;",
+    "  }",
+    "  float noise = dither(gl_FragCoord.xy) * 2.0 / 255.0;",
+    "  float over = clamp(total + noise, 0.0, 1.0);",
+    "  outColor = vec4(col * own * (1.0 - over) + clamp(rgb + noise, 0.0, 1.0) * over, 1.0 - (1.0 - own) * (1.0 - over));",
+    "}",
+  ].join("\n");
+
+  var WAVE_DOT_VERT = [
+    "#version 300 es",
+    "in vec3 aDot;",
+    "uniform vec2 uSize;",
+    "uniform float uPoint;",
+    "out float vA;",
+    "void main() {",
+    "  vec2 clip = vec2(aDot.x / uSize.x * 2.0 - 1.0, 1.0 - aDot.y / uSize.y * 2.0);",
+    "  gl_Position = vec4(clip, 0.0, 1.0);",
+    "  gl_PointSize = uPoint;",
+    "  vA = aDot.z;",
+    "}",
+  ].join("\n");
+
+  var WAVE_DOT_FRAG = [
+    "#version 300 es",
+    "precision highp float;",
+    "in float vA;",
+    "uniform float uScale;",
+    "uniform float uPoint;",
+    "out vec4 outColor;",
+    "void main() {",
+    "  float a = fract(vA);",
+    "  float size = floor(vA) / 10.0;",
+    "  float r = length(gl_PointCoord - 0.5) * uPoint;",
+    "  float edge = size * uScale * 0.5;",
+    "  float cov = clamp(edge - r + 0.5, 0.0, 1.0);",
+    "  outColor = vec4(vec3(1.0) * a * cov, a * cov);",
     "}",
   ].join("\n");
 
@@ -1234,7 +1480,8 @@
 
     var glow = opts.glow || [0, 0, 1, 0];
     gl.uniform4f(u.uGlow, glow[0], glow[1], glow[2], glow[3]);
-    gl.uniform2f(u.uGlowHalo, 0, 0);
+    var glowHalo = opts.glowHalo || [0, 0];
+    gl.uniform2f(u.uGlowHalo, glowHalo[0], glowHalo[1]);
     gl.uniform1f(u.uGlowBlob, 0);
     var pLight = opts.light || [0, 0, 1, 0];
     gl.uniform4f(u.uLight, pLight[0], pLight[1], pLight[2], pLight[3]);
@@ -1377,14 +1624,23 @@
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // 1. Base surface fill from nearest opaque ancestor
-    var bgFill = themeHint === "dark" ? "#141413" : "#F5F1EB";
+    // 1. Base surface fill from nearest opaque ancestor matching theme luminance
+    var bgFill = themeHint === "dark" ? "#131312" : "#F5F1EB";
     var cur = hostEl.parentElement;
     while (cur && cur !== document.documentElement) {
       var st = getComputedStyle(cur);
       if (st.backgroundColor && st.backgroundColor !== "rgba(0, 0, 0, 0)" && st.backgroundColor !== "transparent") {
-        bgFill = st.backgroundColor;
-        break;
+        var parsed = parseColorRgb(st.backgroundColor);
+        var lum = parsed[0] * 0.299 + parsed[1] * 0.587 + parsed[2] * 0.114;
+        if (themeHint === "dark") {
+          if (lum < 0.32) {
+            bgFill = st.backgroundColor;
+            break;
+          }
+        } else {
+          bgFill = st.backgroundColor;
+          break;
+        }
       }
       cur = cur.parentElement;
     }
@@ -2069,6 +2325,16 @@
       else paintTrackTextures();
       draw();
     });
+    window.addEventListener("theodic:sitemode", function () {
+      if (!eng || eng.lost || !backTex) return;
+      if (mode === "pipeline") {
+        scheduleResize(true, false);
+      } else {
+        paintTrackTextures();
+        sync(true, false);
+        draw();
+      }
+    });
     if (reducedTransMq && reducedTransMq.addEventListener) {
       reducedTransMq.addEventListener("change", function () { updateReady(); draw(); });
     }
@@ -2491,7 +2757,7 @@
         return;
       }
       if (material === "clear") {
-        fillRgb = darkSurface ? [0.112, 0.118, 0.136] : [0.995, 0.99, 0.98];
+        fillRgb = darkSurface ? [0.16, 0.17, 0.195] : [0.995, 0.99, 0.98];
         surfRgb = darkSurface ? [0.075, 0.076, 0.08] : [0.94, 0.925, 0.9];
         return;
       }
@@ -2655,8 +2921,8 @@
         edgeClear: isClear ? 0.22 : 0.08,
         saturation: 1.25,
         borderColor: isDarkFill || darkSurface ? [1, 1, 1] : [0.09, 0.09, 0.09],
-        borderWidth: isClear ? 0.85 : isStonePill ? 0.75 : 0.65,
-        borderAlpha: isClear ? (darkSurface ? 0.22 : 0.16) : isDarkFill ? 0.16 : isStonePill ? 0.12 : 0.1,
+        borderWidth: isClear ? 0.9 : isStonePill ? 0.75 : 0.65,
+        borderAlpha: isClear ? (darkSurface ? 0.3 : 0.16) : isDarkFill ? 0.16 : isStonePill ? 0.12 : 0.1,
         shadow: darkSurface ? 0.16 : isStonePill ? 0.08 : 0.1,
         shadowSoft: 9,
         shadowOffset: 3.0,
@@ -2914,6 +3180,11 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(scheduleResize).observe(el);
     }
+    window.addEventListener("theodic:sitemode", function (ev) {
+      if (ev && ev.detail === "entered") {
+        resize();
+      }
+    });
     eng.onContextEvent({
       onLost: function () { updateReady(); },
       onRestored: function () {
@@ -3925,7 +4196,7 @@
      ========================================================================= */
   var heroSlideApi = null;
 
-  function paintWrappedTextNode(ctx, el, cs) {
+  function paintWrappedTextNode(ctx, el, cs, colorOverride) {
     var text = el.textContent || "";
     if (!text.trim()) return;
     var transform = cs.textTransform || "none";
@@ -3938,7 +4209,7 @@
       (cs.fontFamily || "sans-serif");
     ctx.save();
     ctx.font = font;
-    ctx.fillStyle = cs.color || "#171717";
+    ctx.fillStyle = colorOverride || cs.color || "#171717";
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     var ls = parseFloat(cs.letterSpacing);
@@ -4003,7 +4274,149 @@
     ctx.restore();
   }
 
-  function captureHeroSnapshot(destCanvas, dpr) {
+  function paintBoxEl(ctx, el, cs, opts) {
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return null;
+    var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width * 0.5, r.height * 0.5);
+    var bg = (opts && opts.bg) || cs.backgroundColor;
+    var border = (opts && opts.border) || cs.borderTopColor;
+    var bw = opts && opts.bw !== undefined ? opts.bw : parseFloat(cs.borderTopWidth) || 0;
+    ctx.save();
+    ctx.beginPath();
+    if (rad > 0.5 && typeof ctx.roundRect === "function") ctx.roundRect(r.left, r.top, r.width, r.height, rad);
+    else ctx.rect(r.left, r.top, r.width, r.height);
+    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+      ctx.fillStyle = bg;
+      ctx.fill();
+    }
+    if (bw > 0 && border && border !== "rgba(0, 0, 0, 0)" && border !== "transparent") {
+      ctx.strokeStyle = border;
+      ctx.lineWidth = bw;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return r;
+  }
+
+  function paintNavbarSnapshot(ctx, vw, isDark) {
+    var nav = document.querySelector("[data-nav]");
+    if (!nav) return;
+    var nr = nav.getBoundingClientRect();
+    if (nr.height < 10) return;
+
+    ctx.save();
+    // Frosted navbar backdrop
+    ctx.fillStyle = isDark ? "rgba(17, 17, 16, 0.94)" : "rgba(250, 248, 245, 0.72)";
+    ctx.fillRect(0, 0, vw, nr.bottom);
+    ctx.fillStyle = isDark ? "rgba(247, 244, 238, 0.1)" : "rgba(23, 23, 23, 0.08)";
+    ctx.fillRect(0, nr.bottom - 1, vw, 1);
+
+    // Brand wordmark
+    var logo = nav.querySelector(isDark ? ".nav__logo--light" : ".nav__logo--ink");
+    if (logo && logo.complete && logo.naturalWidth > 0) {
+      var lr = logo.getBoundingClientRect();
+      if (lr.width > 4 && lr.height > 4) {
+        ctx.drawImage(logo, lr.left, lr.top, lr.width, lr.height);
+      }
+    }
+
+    // Center floating pill nav dock
+    var linksWrap = nav.querySelector(".nav__links");
+    if (linksWrap) {
+      var lcs = getComputedStyle(linksWrap);
+      if (lcs.display !== "none") {
+        paintBoxEl(ctx, linksWrap, lcs, {
+          bg: isDark ? "rgba(247, 244, 238, 0.05)" : "rgba(255, 255, 255, 0.52)",
+          border: isDark ? "rgba(247, 244, 238, 0.13)" : "rgba(23, 23, 23, 0.09)",
+          bw: 1,
+        });
+        var navCanvas = linksWrap.querySelector(".glass-track-canvas");
+        if (navCanvas && navCanvas.width > 0 && navCanvas.height > 0) {
+          var ncr = navCanvas.getBoundingClientRect();
+          try { ctx.drawImage(navCanvas, ncr.left, ncr.top, ncr.width, ncr.height); } catch (_e) {}
+        }
+        var navLinks = linksWrap.querySelectorAll("a");
+        var navLinkCol = isDark ? "#DFDBD5" : "#4A443D";
+        var navLinkActiveCol = isDark ? "#FFFFFF" : "#171717";
+        for (var i = 0; i < navLinks.length; i++) {
+          var isCur = navLinks[i].getAttribute("aria-current") === "true";
+          paintWrappedTextNode(ctx, navLinks[i], getComputedStyle(navLinks[i]), isCur ? navLinkActiveCol : navLinkCol);
+        }
+      }
+    }
+
+    // Language switcher pill
+    var langWrap = nav.querySelector(".lang-switch");
+    if (langWrap) {
+      var gcs = getComputedStyle(langWrap);
+      if (gcs.display !== "none") {
+        paintBoxEl(ctx, langWrap, gcs, {
+          bg: isDark ? "rgba(247, 244, 238, 0.05)" : "rgba(74, 62, 48, 0.075)",
+          border: isDark ? "rgba(247, 244, 238, 0.22)" : "rgba(23, 23, 23, 0.09)",
+          bw: 1,
+        });
+        var langCanvas = langWrap.querySelector(".glass-track-canvas");
+        if (langCanvas && langCanvas.width > 0 && langCanvas.height > 0) {
+          var lcr = langCanvas.getBoundingClientRect();
+          try { ctx.drawImage(langCanvas, lcr.left, lcr.top, lcr.width, lcr.height); } catch (_e) {}
+        }
+        var langBtns = langWrap.querySelectorAll("button");
+        for (var b = 0; b < langBtns.length; b++) {
+          var pressed = langBtns[b].getAttribute("aria-pressed") === "true";
+          var lbCol = isDark ? (pressed ? "#FFFFFF" : "#A8A39C") : (pressed ? "#171717" : "#4A443D");
+          paintWrappedTextNode(ctx, langBtns[b], getComputedStyle(langBtns[b]), lbCol);
+        }
+      }
+    }
+
+    // Desktop CTA pill
+    var navCta = nav.querySelector(".nav__cta-desktop");
+    if (navCta) {
+      var ccs = getComputedStyle(navCta);
+      if (ccs.display !== "none") {
+        var ctaCanvas = navCta.querySelector(".lg-btn-canvas");
+        if (ctaCanvas && ctaCanvas.width > 0 && ctaCanvas.height > 0) {
+          var ccr = ctaCanvas.getBoundingClientRect();
+          try { ctx.drawImage(ctaCanvas, ccr.left, ccr.top, ccr.width, ccr.height); } catch (_e) {}
+        } else {
+          paintBoxEl(ctx, navCta, ccs, {
+            bg: isDark ? "#F7F4EE" : "#171717",
+            bw: 0,
+          });
+        }
+        paintWrappedTextNode(ctx, navCta, ccs, isDark ? "#171717" : "#F7F4EE");
+      }
+    }
+
+    // Mobile burger button
+    var burger = nav.querySelector(".nav__burger");
+    if (burger) {
+      var bcs = getComputedStyle(burger);
+      if (bcs.display !== "none") {
+        var br = paintBoxEl(ctx, burger, bcs);
+        if (br) {
+          ctx.strokeStyle = bcs.color || (isDark ? "#F7F4EE" : "#171717");
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = "round";
+          var bx = br.left + (br.width < 44 ? br.width * 0.5 - 6 : 14);
+          var by = br.top + br.height * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - 4); ctx.lineTo(bx + 12, by - 4);
+          ctx.moveTo(bx, by);     ctx.lineTo(bx + 12, by);
+          ctx.moveTo(bx, by + 4); ctx.lineTo(bx + 12, by + 4);
+          ctx.stroke();
+          var bSpan = burger.querySelector("span");
+          if (bSpan && getComputedStyle(bSpan).display !== "none") {
+            paintWrappedTextNode(ctx, bSpan, getComputedStyle(bSpan));
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function captureHeroSnapshot(destCanvas, dpr, includeNav) {
     var vw = window.innerWidth || 1280;
     var vh = window.innerHeight || 800;
     var pw = Math.max(2, Math.round(vw * dpr));
@@ -4061,7 +4474,6 @@
       if (kicker) {
         var kr = kicker.getBoundingClientRect();
         var kcs = getComputedStyle(kicker);
-        // Paint the 2rem cobalt ::before rule
         ctx.fillStyle = "#1B4F9C";
         ctx.fillRect(kr.left, kr.top + kr.height * 0.5 - 0.5, 32, 1.25);
         paintWrappedTextNode(ctx, kicker, kcs);
@@ -4081,18 +4493,823 @@
       ctx.restore();
     }
 
-    // 5. Subtle obsidian fill if viewport extends below hero
-    var overview = document.getElementById("overview");
-    if (overview) {
-      var ovr = overview.getBoundingClientRect();
-      if (ovr.top < vh) {
-        ctx.fillStyle = "#111110";
-        ctx.fillRect(0, Math.max(0, ovr.top), vw, vh - Math.max(0, ovr.top));
-      }
+    if (includeNav) {
+      paintNavbarSnapshot(ctx, vw, false);
     }
 
     ctx.restore();
     return true;
+  }
+
+  function captureOverviewSnapshot(destCanvas, dpr) {
+    var vw = window.innerWidth || 1280;
+    var vh = window.innerHeight || 800;
+    var pw = Math.max(2, Math.round(vw * dpr));
+    var ph = Math.max(2, Math.round(vh * dpr));
+    if (destCanvas.width !== pw || destCanvas.height !== ph) {
+      destCanvas.width = pw;
+      destCanvas.height = ph;
+    }
+    var ctx = destCanvas.getContext("2d");
+    if (!ctx) return false;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Base obsidian gradient across viewport
+    var bgGrad = ctx.createLinearGradient(0, 0, 0, vh);
+    bgGrad.addColorStop(0, "#111110");
+    bgGrad.addColorStop(1, "#151412");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, vw, vh);
+
+    var overview = document.getElementById("overview");
+    if (overview) {
+      var ovr = overview.getBoundingClientRect();
+      // Paint paper section below overview if visible in tall viewports
+      if (ovr.bottom < vh) {
+        ctx.fillStyle = "#FAF8F5";
+        ctx.fillRect(0, ovr.bottom, vw, vh - ovr.bottom);
+        var strip = document.querySelector(".strip");
+        if (strip) {
+          var sr = strip.getBoundingClientRect();
+          if (sr.top < vh && sr.bottom > 0) {
+            ctx.fillStyle = "#F2EDE4";
+            ctx.fillRect(0, sr.top, vw, sr.height);
+            ctx.fillStyle = "rgba(23, 23, 23, 0.1)";
+            ctx.fillRect(0, sr.top, vw, 1);
+            ctx.fillRect(0, sr.bottom - 1, vw, 1);
+            var sLbl = strip.querySelector(".strip__label");
+            if (sLbl) paintWrappedTextNode(ctx, sLbl, getComputedStyle(sLbl));
+            var sItems = strip.querySelectorAll(".marquee__list:first-child li");
+            for (var si = 0; si < sItems.length; si++) {
+              var ir = sItems[si].getBoundingClientRect();
+              if (ir.right > 0 && ir.left < vw && ir.top < vh) {
+                paintWrappedTextNode(ctx, sItems[si], getComputedStyle(sItems[si]));
+              }
+            }
+          }
+        }
+      }
+
+      // 2. Subtle architectural arch behind triptych
+      var arch = overview.querySelector(".hero__arch");
+      if (arch) {
+        var ar = arch.getBoundingClientRect();
+        if (ar.width > 20 && ar.height > 20 && ar.top < vh) {
+          var archR = Math.min(ar.width * 0.5, ar.height);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ar.left, ar.bottom);
+          ctx.lineTo(ar.left, ar.top + archR);
+          ctx.arc(ar.left + ar.width * 0.5, ar.top + archR, archR, Math.PI, 0, false);
+          ctx.lineTo(ar.right, ar.bottom);
+          var ag = ctx.createLinearGradient(0, ar.top, 0, ar.bottom);
+          ag.addColorStop(0, "rgba(247, 244, 238, 0.08)");
+          ag.addColorStop(0.55, "rgba(247, 244, 238, 0.02)");
+          ag.addColorStop(1, "rgba(247, 244, 238, 0)");
+          ctx.fillStyle = ag;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(247, 244, 238, 0.12)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 3. CTA glass buttons in .hero__actions
+      var btns = overview.querySelectorAll(".hero__actions .btn");
+      for (var bi = 0; bi < btns.length; bi++) {
+        var btn = btns[bi];
+        var bcs = getComputedStyle(btn);
+        var bCanv = btn.querySelector(".lg-btn-canvas");
+        if (bCanv && bCanv.width > 0 && bCanv.height > 0) {
+          var bcr = bCanv.getBoundingClientRect();
+          try { ctx.drawImage(bCanv, bcr.left, bcr.top, bcr.width, bcr.height); } catch (_e) {}
+        } else {
+          paintBoxEl(ctx, btn, bcs, {
+            bg: btn.classList.contains("btn--light") ? "#F7F4EE" : "rgba(247, 244, 238, 0.08)",
+            border: btn.classList.contains("btn--light") ? "transparent" : "rgba(247, 244, 238, 0.24)",
+            bw: 1,
+          });
+        }
+        paintWrappedTextNode(ctx, btn, bcs);
+        var arrowSvg = btn.querySelector(".btn__arrow");
+        if (arrowSvg) {
+          var svr = arrowSvg.getBoundingClientRect();
+          ctx.save();
+          ctx.strokeStyle = bcs.color || "#171717";
+          ctx.lineWidth = 1.7;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          var sx = svr.left;
+          var sy = svr.top + svr.height * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(sx + 2, sy); ctx.lineTo(sx + svr.width - 2, sy);
+          ctx.moveTo(sx + svr.width - 6, sy - 4); ctx.lineTo(sx + svr.width - 2, sy); ctx.lineTo(sx + svr.width - 6, sy + 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 4. Trust bar items
+      var trustItems = overview.querySelectorAll(".hero__trust li");
+      for (var ti = 0; ti < trustItems.length; ti++) {
+        var li = trustItems[ti];
+        var lir = li.getBoundingClientRect();
+        if (lir.top > vh || lir.bottom < 0) continue;
+        var svg = li.querySelector("svg");
+        if (svg) {
+          var tr = svg.getBoundingClientRect();
+          ctx.save();
+          ctx.strokeStyle = "#6EA3F2";
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(tr.left + tr.width * 0.19, tr.top + tr.height * 0.53);
+          ctx.lineTo(tr.left + tr.width * 0.38, tr.top + tr.height * 0.72);
+          ctx.lineTo(tr.left + tr.width * 0.81, tr.top + tr.height * 0.28);
+          ctx.stroke();
+          ctx.restore();
+        }
+        var sp = li.querySelector("span");
+        if (sp) paintWrappedTextNode(ctx, sp, getComputedStyle(sp));
+      }
+
+      // 5. Three porcelain product cards
+      var docs = overview.querySelectorAll(".doc");
+      for (var di = 0; di < docs.length; di++) {
+        var doc = docs[di];
+        var dr = doc.getBoundingClientRect();
+        if (dr.top > vh || dr.bottom < 0 || dr.width < 10) continue;
+        var dcs = getComputedStyle(doc);
+        paintBoxEl(ctx, doc, dcs, { bg: "#FAF8F5", border: "rgba(23, 23, 23, 0.12)", bw: 1 });
+
+        var topBar = doc.querySelector(".doc__top");
+        if (topBar) {
+          var topR = topBar.getBoundingClientRect();
+          ctx.fillStyle = "rgba(23, 23, 23, 0.08)";
+          ctx.fillRect(topR.left, topR.bottom, topR.width, 1);
+          var lbl = topBar.querySelector(".doc__label");
+          if (lbl) paintWrappedTextNode(ctx, lbl, getComputedStyle(lbl));
+          var tag = topBar.querySelector(".tag");
+          if (tag) {
+            var tcs = getComputedStyle(tag);
+            paintBoxEl(ctx, tag, tcs);
+            paintWrappedTextNode(ctx, tag, tcs);
+          }
+        }
+
+        // Card 1 items
+        var items = doc.querySelectorAll(".doc__item");
+        for (var ii = 0; ii < items.length; ii++) {
+          var it = items[ii];
+          var itR = it.getBoundingClientRect();
+          if (itR.top > vh) continue;
+          paintBoxEl(ctx, it, getComputedStyle(it));
+          var spans = it.querySelectorAll(".doc__item-head span");
+          for (var spI = 0; spI < spans.length; spI++) {
+            paintWrappedTextNode(ctx, spans[spI], getComputedStyle(spans[spI]));
+          }
+          var pEl = it.querySelector("p");
+          if (pEl) paintWrappedTextNode(ctx, pEl, getComputedStyle(pEl));
+        }
+
+        // Card 2 evidence table
+        var cells = doc.querySelectorAll(".evidence th, .evidence td");
+        var rows = doc.querySelectorAll(".evidence tr");
+        for (var ri = 0; ri < rows.length; ri++) {
+          var rr = rows[ri].getBoundingClientRect();
+          if (rr.top > vh) continue;
+          var rcs = getComputedStyle(rows[ri]);
+          if (rcs.backgroundColor && rcs.backgroundColor !== "rgba(0, 0, 0, 0)") {
+            ctx.fillStyle = rcs.backgroundColor;
+            ctx.fillRect(rr.left, rr.top, rr.width, rr.height);
+          }
+          ctx.fillStyle = "rgba(23, 23, 23, 0.08)";
+          ctx.fillRect(rr.left, rr.bottom - 1, rr.width, 1);
+        }
+        for (var ci = 0; ci < cells.length; ci++) {
+          var cr = cells[ci].getBoundingClientRect();
+          if (cr.top > vh) continue;
+          paintWrappedTextNode(ctx, cells[ci], getComputedStyle(cells[ci]));
+        }
+
+        // Card 3 kv rows
+        var kvRows = doc.querySelectorAll(".doc__kv-row");
+        for (var ki = 0; ki < kvRows.length; ki++) {
+          var kr = kvRows[ki].getBoundingClientRect();
+          if (kr.top > vh) continue;
+          ctx.fillStyle = "rgba(23, 23, 23, 0.08)";
+          ctx.fillRect(kr.left, kr.bottom - 1, kr.width, 1);
+          var ks = kvRows[ki].children;
+          for (var kc = 0; kc < ks.length; kc++) {
+            paintWrappedTextNode(ctx, ks[kc], getComputedStyle(ks[kc]));
+          }
+        }
+      }
+
+      // 6. Live Bezier wires canvas over cards
+      var wires = overview.querySelector(".hero__stage-wires");
+      if (wires && wires.width > 0 && wires.height > 0) {
+        var wr = wires.getBoundingClientRect();
+        if (wr.width > 10 && wr.top < vh) {
+          try { ctx.drawImage(wires, wr.left, wr.top, wr.width, wr.height); } catch (_e) {}
+        }
+      }
+    }
+
+    // 7. Dark obsidian fixed navbar on top
+    paintNavbarSnapshot(ctx, vw, true);
+    ctx.restore();
+    return true;
+  }
+
+  /* -------------------------------------------------------------------------
+     Verbatim Distortion Waves 0.1.0 Timeline & Single-Context WebGL2 Renderer
+     (MIT License, Copyright (c) 2026 Jakub Antalik; driven per bilalgursen/liquid-glass)
+     ------------------------------------------------------------------------- */
+  var WAVE_SWEEP_PALETTE = {
+    a: [0.3868, 0.4775, 0.9051],
+    b: [0.3987, 0.2431, 0.0931],
+    c: [0.5, 0.5, 0.5],
+    d: [0.4333, 0.0268, 0.7671],
+  };
+
+  function waveSmooth(a, b, x) {
+    var t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function waveBezierEase(x1, y1, x2, y2) {
+    function b(s, a, c) {
+      var r = 1 - s;
+      return 3 * r * r * s * a + 3 * r * s * s * c + s * s * s;
+    }
+    return function (x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var lo = 0;
+      var hi = 1;
+      for (var i = 0; i < 24; i++) {
+        var s = (lo + hi) * 0.5;
+        if (b(s, x1, x2) < x) lo = s;
+        else hi = s;
+      }
+      return b((lo + hi) * 0.5, y1, y2);
+    };
+  }
+
+  var WAVE_EASING = waveBezierEase(0.22, 1, 0.36, 1);
+  var WAVE_RIM_EASING = waveBezierEase(0.42, 0, 0.58, 1);
+
+  function rgbToOklab(c) {
+    function lin(v) {
+      var x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    }
+    var r = lin(c[0]);
+    var g = lin(c[1]);
+    var b = lin(c[2]);
+    var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  }
+
+  function wavePaletteOf(pal) {
+    function at(t) {
+      return [
+        clamp(pal.a[0] + pal.b[0] * Math.cos(TAU * (pal.c[0] * t + pal.d[0])), 0, 1) * 255,
+        clamp(pal.a[1] + pal.b[1] * Math.cos(TAU * (pal.c[1] * t + pal.d[1])), 0, 1) * 255,
+        clamp(pal.a[2] + pal.b[2] * Math.cos(TAU * (pal.c[2] * t + pal.d[2])), 0, 1) * 255,
+      ];
+    }
+    function mixRgb255(a, b, t) {
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    }
+    var colors = [];
+    for (var i = 0; i < 7; i++) colors.push(at(i / 7));
+    return {
+      colors: colors,
+      ahead: mixRgb255(at(0.2), [255, 255, 255], 0.45),
+      behind: mixRgb255(at(0.7), [0, 0, 0], 0.3),
+    };
+  }
+
+  function waveDefaultCenterStyle() {
+    return {
+      type: "center",
+      anticipation: 0,
+      travel: 2.55,
+      launchGap: 0,
+      linger: -0.35,
+      rimFade: 1.95,
+      returnSpeed: 1.45,
+      pull: 0,
+      inhale: 0,
+      gatherGlow: 0,
+      gatherDots: 0,
+      amplitude: 20.4,
+      lensWidth: 82,
+      aberration: 0,
+      swell: 12.5,
+      blur: 9.2,
+      blurAhead: 42,
+      blurBehind: 92,
+      lead: 68,
+      tail: 130,
+      strength: 0.62,
+      rimWidth: 10,
+      rimUnevenness: 0.65,
+      rimStrength: 0.52,
+      rimSoftness: 180,
+      cornerRadius: 28,
+      rimPulse: 0.55,
+      hairlineWidth: 1.5,
+      hairlineOpacity: 0.88,
+      hairlineWhite: 0.95,
+      hairlineLinger: 0.55,
+      hairlineFade: 1.95,
+      orientation: 0.5,
+      particleCount: 112,
+      particleSize: 2.35,
+      particleReach: 90,
+      particleFlight: 18,
+      particleGap: 11,
+      particleLife: 2.3,
+      particleSpread: 0.68,
+      palette: wavePaletteOf(WAVE_SWEEP_PALETTE),
+    };
+  }
+
+  function waveDuration(s) {
+    return s.anticipation + Math.max(s.travel * 0.6, s.linger + s.rimFade, s.linger + s.hairlineLinger + s.hairlineFade, s.particleLife);
+  }
+
+  function waveNewFront() {
+    return {
+      ox: 0, oy: 0, tilt: 0, spine: 0, radius: 0, moved: 0, squash: 1, time: 0,
+      energy: 0, swell: 0, width: 0, height: 0, gravity: 0, glow: 0,
+      clearRadius: 0, hairClearRadius: 0, rim: 0, sparkle: 0, flying: 0,
+      launched: false, hasCleared: false, ring: true, sideways: false, hold: 0,
+    };
+  }
+
+  function waveFrontCompute(progress, source, width, height, style, out) {
+    var dur = waveDuration(style);
+    var t = clamp(progress, 0, 1) * dur;
+    var sinceLaunch = t - style.anticipation;
+    var gathered = waveSmooth(0, Math.max(style.anticipation, 0.001), t);
+    var x = clamp(sinceLaunch / style.travel, 0, 1);
+    var moved = WAVE_EASING(x);
+
+    var ring = style.type === "center";
+    var fullSquash = ring ? 1 : 1.4;
+    var midX = source.x + source.w * 0.5;
+    var midY = source.y + source.h * 0.5;
+    var startRadius = Math.min(source.w, source.h) * 0.5;
+    var reach = 0;
+    for (var i = 0; i < 4; i++) {
+      var dx = (i & 1 ? width : 0) - midX;
+      var dy = (i & 2 ? height : 0) - midY;
+      reach = Math.max(reach, Math.hypot(dx * fullSquash, dy));
+    }
+    var crossed = reach + (style.swell + WAVE_COVER_ZONE) * fullSquash;
+    var settling = 1 - waveSmooth(0.2, 0.55, x);
+    var launchRadius = startRadius + Math.max(style.launchGap, 0);
+    var radius = sinceLaunch < 0
+      ? launchRadius + style.inhale * (1 - gathered)
+      : launchRadius + (crossed + 100 - launchRadius) * moved;
+    var gatheredGlow = Math.min(0.5 * Math.max(style.gatherGlow, 0), 1);
+    var clearStart = startRadius - style.rimSoftness;
+    var clearEnd = reach + (style.rimSoftness + style.swell) * fullSquash;
+    var f = out || waveNewFront();
+    f.ox = midX;
+    f.oy = midY;
+    f.tilt = 0;
+    f.spine = 0;
+    f.radius = radius;
+    f.moved = moved;
+    f.squash = 1;
+    f.time = t;
+    f.energy = waveSmooth(0, 0.05, x) * settling;
+    f.swell = style.swell * waveSmooth(0, 0.3, moved);
+    f.width = width;
+    f.height = height;
+    f.gravity = style.pull * gathered * (1 - waveSmooth(0, 0.22, sinceLaunch));
+    f.glow = sinceLaunch < 0
+      ? gatheredGlow * gathered
+      : (gatheredGlow + (1 - gatheredGlow) * waveSmooth(0, 0.07, x)) * settling;
+    f.clearRadius = clearStart + (clearEnd - clearStart) * WAVE_RIM_EASING((sinceLaunch - style.linger) / Math.max(style.rimFade, 0.01));
+    f.hairClearRadius = clearStart + (clearEnd - clearStart) * WAVE_RIM_EASING((sinceLaunch - style.linger - style.hairlineLinger) / Math.max(style.hairlineFade, 0.01));
+    f.rim = style.rimStrength * waveSmooth(0, 0.1, x) * (1 - waveSmooth(0.9, 1, t / dur));
+    f.sparkle = waveSmooth(0, Math.max(style.anticipation, 0.001) * 0.35, t);
+    f.flying = Math.max(sinceLaunch, 0);
+    f.launched = sinceLaunch > 0;
+    f.hasCleared = radius > crossed;
+    f.ring = ring;
+    f.sideways = false;
+    f.hold = ring ? startRadius : 0;
+    return f;
+  }
+
+  var WAVE_LUMP_BUF = new Float32Array(WAVE_LUMPS * 3);
+  function waveRimLumps(time, width, height, cornerRadius, pulse) {
+    function lHash(i, a, b) {
+      var v = Math.sin(i * a + b) * 43758.5453;
+      return v - Math.floor(v);
+    }
+    var ex = Math.max(width * 0.5 - cornerRadius, 0);
+    var ey = Math.max(height * 0.5 - cornerRadius, 0);
+    var perimeter = 4 * (ex + ey + 0.5 * Math.PI * cornerRadius);
+    for (var i = 0; i < WAVE_LUMPS; i++) {
+      var a = lHash(i, 12.9898, 1.3);
+      var b = lHash(i, 78.233, 4.1);
+      var c = lHash(i, 39.425, 2.7);
+      var centre = (perimeter * (i + 0.35 * a)) / WAVE_LUMPS + time * (-22 + 44 * b) * (1 + 2 * pulse);
+      var length = (perimeter / WAVE_LUMPS) * (0.2 + 0.25 * c);
+      var breath = (0.25 + 0.3 * pulse) * Math.sin(time * (1.1 + 1.2 * a) * (1 + pulse) + i * 2.4);
+      WAVE_LUMP_BUF[i * 3] = centre;
+      WAVE_LUMP_BUF[i * 3 + 1] = length;
+      WAVE_LUMP_BUF[i * 3 + 2] = (0.2 + 2.6 * b) * (1 + breath);
+    }
+    return WAVE_LUMP_BUF;
+  }
+
+  function waveMakeParticles(style) {
+    var out = [];
+    var total = Math.round(style.particleCount);
+    for (var k = 0; k < total; k++) {
+      var i = k + 1;
+      var s1 = (i * 0.5497004779) % 1;
+      out.push({
+        index: i,
+        heading: ((i * 0.7548776662) % 1) * TAU,
+        pace: 0.35 + 0.72 * Math.sqrt((i * 0.8191725134) % 1),
+        drift: 15 + 50 * ((i * 0.6710436067) % 1),
+        sway: 3 + 11 * ((i * 0.4142135624) % 1),
+        swayRate: 2.5 + 3.5 * ((i * 0.7320508076) % 1),
+        twinkleRate: 8 + 12 * ((i * 0.2360679775) % 1),
+        phase: ((i * 0.6180339887) % 1) * TAU,
+        life: style.particleLife * (0.4 + 0.6 * ((i * 0.6457513111) % 1)),
+        size: style.particleSize * (0.55 + 0.45 * s1 * s1),
+        brightness: 0.3 + 0.7 * ((i * 0.6055512755) % 1),
+      });
+    }
+    return out;
+  }
+
+  function waveParticleAt(p, front, source, style, out) {
+    if (!front.launched) {
+      out.a = 0;
+      return out;
+    }
+    var twinkle = 0.5 + 0.5 * Math.sin(front.time * p.twinkleRate + p.phase);
+    var glint = p.brightness * (0.7 + 0.3 * twinkle);
+    var spread = clamp(style.particleSpread, 0, 1);
+    var burning = 1 - waveSmooth(p.life * 0.55, p.life, front.flying);
+    var sway = p.sway * Math.sin(p.swayRate * front.flying + p.phase) * Math.min(front.flying / 0.25, 1);
+    var edge = Math.min(source.w, source.h) * 0.5;
+    var dist = edge + ((front.radius - edge) * p.pace + p.drift * front.flying) * spread;
+    var dx = Math.cos(p.heading);
+    var dy = Math.sin(p.heading);
+    out.x = front.ox + dx * dist - dy * sway;
+    out.y = front.oy + dy * dist + dx * sway;
+    out.a = burning * glint;
+    return out;
+  }
+
+  function linkWaveProgram(gl, vsSrc, fsSrc, attrName) {
+    var vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+    var fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return null;
+    }
+    var p = gl.createProgram();
+    if (!p) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return null;
+    }
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.bindAttribLocation(p, 0, attrName);
+    gl.linkProgram(p);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      gl.deleteProgram(p);
+      return null;
+    }
+    var cache = {};
+    return {
+      p: p,
+      loc: function (name) {
+        if (!(name in cache)) cache[name] = gl.getUniformLocation(p, name);
+        return cache[name];
+      },
+    };
+  }
+
+  /** Shared-context Jakub Antalik WaveRenderer (ZERO extra WebGL2 contexts — reuses eng.gl!). */
+  function createSharedWaveRenderer(eng) {
+    if (!eng || eng.lost) return null;
+    var gl = eng.gl;
+    var mainProg = linkWaveProgram(gl, WAVE_VERT, WAVE_MAIN_FRAG, "aPos");
+    var blurProg = linkWaveProgram(gl, WAVE_VERT, WAVE_BLUR_FRAG, "aPos");
+    var copyProg = linkWaveProgram(gl, WAVE_VERT, WAVE_COPY_FRAG, "aPos");
+    var dotProg = linkWaveProgram(gl, WAVE_DOT_VERT, WAVE_DOT_FRAG, "aDot");
+    if (!mainProg || !blurProg || !copyProg || !dotProg) return null;
+
+    var quadVao = gl.createVertexArray();
+    var quadBuf = gl.createBuffer();
+    gl.bindVertexArray(quadVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    var dotVao = gl.createVertexArray();
+    var dotBuf = gl.createBuffer();
+    gl.bindVertexArray(dotVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    var NEAR_BLUR = 7;
+    var screens = { content: null, revealed: null };
+    var scratches = {};
+    var sizePt = { w: 1, h: 1 };
+    var fieldArr = new Float32Array(19);
+    var palArr = new Float32Array(27);
+    var palKey = null;
+    var aheadArr = new Float32Array(3);
+    var behindArr = new Float32Array(3);
+    var dotsCap = 0;
+    var screenUniforms = ["uC0", "uC1", "uC2", "uR0", "uR1", "uR2"];
+
+    function makeTex(w, h, src, mip) {
+      var tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      return tex;
+    }
+
+    function makeTarget(w, h) {
+      var tex = makeTex(w, h, null, false);
+      var fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { tex: tex, fb: fb, w: w, h: h };
+    }
+
+    function dropTarget(t) {
+      if (!t) return;
+      gl.deleteTexture(t.tex);
+      gl.deleteFramebuffer(t.fb);
+    }
+
+    function getScratch(w, h) {
+      var key = w + "x" + h;
+      if (!scratches[key]) scratches[key] = makeTarget(w, h);
+      return scratches[key];
+    }
+
+    function drawQuad(prog) {
+      gl.useProgram(prog.p);
+      gl.bindVertexArray(quadVao);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    function buildBlurred(sharp, w, h, sigmaPt, into) {
+      var pxPerPt = w / Math.max(sizePt.w, 1);
+      var sigmaPx = sigmaPt * pxPerPt;
+      var f = Math.max(1, Math.round(sigmaPx / 5));
+      var dw = Math.max(1, Math.round(w / f));
+      var dh = Math.max(1, Math.round(h / f));
+      var small = into;
+      if (!small || small.w !== dw || small.h !== dh) {
+        dropTarget(small);
+        small = makeTarget(dw, dh);
+      }
+      var tmp = getScratch(dw, dh);
+      gl.disable(gl.BLEND);
+      gl.viewport(0, 0, dw, dh);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small.fb);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sharp);
+      gl.useProgram(copyProg.p);
+      gl.uniform1i(copyProg.loc("uTex"), 0);
+      gl.uniform1f(copyProg.loc("uLod"), Math.log2(f));
+      drawQuad(copyProg);
+
+      var sigma = Math.max(sigmaPx / f, 0.01);
+      gl.useProgram(blurProg.p);
+      gl.uniform1i(blurProg.loc("uTex"), 0);
+      gl.uniform1f(blurProg.loc("uSigma"), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tmp.fb);
+      gl.bindTexture(gl.TEXTURE_2D, small.tex);
+      gl.uniform2f(blurProg.loc("uStep"), 1 / dw, 0);
+      drawQuad(blurProg);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small.fb);
+      gl.bindTexture(gl.TEXTURE_2D, tmp.tex);
+      gl.uniform2f(blurProg.loc("uStep"), 0, 1 / dh);
+      drawQuad(blurProg);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindVertexArray(null);
+      return small;
+    }
+
+    function dropScreen(s) {
+      if (!s) return;
+      gl.deleteTexture(s.sharp);
+      dropTarget(s.near);
+      dropTarget(s.far);
+    }
+
+    return {
+      setScreen: function (srcCanvas, widthPt, heightPt, blurPt, which) {
+        if (eng.lost) return;
+        var w = srcCanvas.width || 1;
+        var h = srcCanvas.height || 1;
+        sizePt.w = Math.max(widthPt, 1);
+        sizePt.h = Math.max(heightPt, 1);
+        var s = screens[which];
+        if (s && (s.w !== w || s.h !== h)) {
+          dropScreen(s);
+          s = null;
+        }
+        if (!s) {
+          s = { sharp: makeTex(w, h, srcCanvas, true), near: null, far: null, w: w, h: h };
+        } else {
+          gl.bindTexture(gl.TEXTURE_2D, s.sharp);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        }
+        s.near = buildBlurred(s.sharp, s.w, s.h, NEAR_BLUR, s.near);
+        s.far = buildBlurred(s.sharp, s.w, s.h, Math.max(blurPt, NEAR_BLUR), s.far);
+        screens[which] = s;
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      },
+      renderTo2D: function (destCtx, pw, ph, front, style, lumps, dots, releasePt) {
+        if (eng.lost || !screens.content) return;
+        var content = screens.content;
+        var revealed = screens.revealed || content;
+        var same = revealed === content ? 1 : 0;
+
+        eng.ensureSize(pw, ph);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, pw, ph);
+        gl.disable(gl.BLEND);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.useProgram(mainProg.p);
+        for (var i = 0; i < 6; i++) {
+          var s = i < 3 ? content : revealed;
+          var t = i % 3 === 0 ? s.sharp : i % 3 === 1 ? s.near.tex : s.far.tex;
+          gl.activeTexture(gl.TEXTURE0 + i);
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.uniform1i(mainProg.loc(screenUniforms[i]), i);
+        }
+        gl.uniform2f(mainProg.loc("uSize"), sizePt.w, sizePt.h);
+        gl.uniform2f(mainProg.loc("uPx"), pw, ph);
+        gl.uniform1i(mainProg.loc("uLive"), 1);
+
+        fieldArr[0] = front.ox;
+        fieldArr[1] = front.oy;
+        fieldArr[2] = front.spine;
+        fieldArr[3] = front.radius;
+        fieldArr[4] = front.squash;
+        fieldArr[5] = front.time;
+        fieldArr[6] = front.energy;
+        fieldArr[7] = front.swell;
+        fieldArr[8] = front.width;
+        fieldArr[9] = front.height;
+        fieldArr[10] = front.gravity;
+        fieldArr[11] = front.glow;
+        fieldArr[12] = front.clearRadius;
+        fieldArr[13] = front.rim;
+        fieldArr[14] = front.tilt;
+        fieldArr[15] = front.ring ? 1 : 0;
+        fieldArr[16] = front.hold;
+        fieldArr[17] = front.launched ? 1 : 0;
+        fieldArr[18] = front.hairClearRadius;
+        gl.uniform1fv(mainProg.loc("uF"), fieldArr);
+
+        var acting = front.energy > 0;
+        gl.uniform1i(mainProg.loc("uContent"), front.hasCleared ? 0 : 1);
+        gl.uniform1i(mainProg.loc("uRevealed"), front.launched ? 1 : 0);
+        gl.uniform1i(mainProg.loc("uLens"), acting || front.gravity > 0 ? 1 : 0);
+        gl.uniform1i(mainProg.loc("uSame"), same);
+        gl.uniform1i(mainProg.loc("uRound"), 1);
+        gl.uniform1f(mainProg.loc("uFloor"), 0);
+        gl.uniform1f(mainProg.loc("uRelease"), Math.max(releasePt || 0, 0));
+        gl.uniform1f(mainProg.loc("uAmplitude"), style.amplitude);
+        gl.uniform1f(mainProg.loc("uLensWidth"), style.lensWidth);
+        gl.uniform1f(mainProg.loc("uAberration"), style.aberration);
+        gl.uniform1f(mainProg.loc("uBlur"), acting ? Math.max(style.blur, NEAR_BLUR) : 0);
+        gl.uniform1f(mainProg.loc("uBlurAhead"), style.blurAhead);
+        gl.uniform1f(mainProg.loc("uBlurBehind"), style.blurBehind);
+        gl.uniform1f(mainProg.loc("uNear"), NEAR_BLUR);
+
+        var palColors = style.palette.colors;
+        var count = Math.min(palColors.length, 9);
+        if (palKey !== style.palette) {
+          palKey = style.palette;
+          for (var c = 0; c < count; c++) {
+            var lab = rgbToOklab(palColors[c]);
+            palArr[c * 3] = lab[0];
+            palArr[c * 3 + 1] = lab[1];
+            palArr[c * 3 + 2] = lab[2];
+          }
+          var ah = rgbToOklab(style.palette.ahead);
+          var bh = rgbToOklab(style.palette.behind);
+          aheadArr[0] = ah[0]; aheadArr[1] = ah[1]; aheadArr[2] = ah[2];
+          behindArr[0] = bh[0]; behindArr[1] = bh[1]; behindArr[2] = bh[2];
+        }
+        gl.uniform3fv(mainProg.loc("uPal"), palArr);
+        gl.uniform1i(mainProg.loc("uPalCount"), Math.max(count, 1));
+        gl.uniform3fv(mainProg.loc("uAhead"), aheadArr);
+        gl.uniform3fv(mainProg.loc("uBehind"), behindArr);
+        gl.uniform1f(mainProg.loc("uLead"), style.lead);
+        gl.uniform1f(mainProg.loc("uTail"), style.tail);
+        gl.uniform1f(mainProg.loc("uStrength"), style.strength);
+        gl.uniform1f(mainProg.loc("uRimWidth"), style.rimWidth);
+        gl.uniform1f(mainProg.loc("uRimSoftness"), style.rimSoftness);
+        gl.uniform1f(mainProg.loc("uCorner"), style.cornerRadius);
+        gl.uniform1f(mainProg.loc("uUneven"), style.rimUnevenness);
+        gl.uniform1f(mainProg.loc("uPulse"), style.rimPulse);
+        gl.uniform1f(mainProg.loc("uHairW"), style.hairlineWidth);
+        gl.uniform1f(mainProg.loc("uHairO"), style.hairlineOpacity);
+        gl.uniform1f(mainProg.loc("uHairWhite"), style.hairlineWhite);
+        gl.uniform3fv(mainProg.loc("uLumps"), lumps);
+        drawQuad(mainProg);
+
+        if (dots && dots.count > 0) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(dotProg.p);
+          gl.uniform2f(dotProg.loc("uSize"), sizePt.w, sizePt.h);
+          var scale = pw / sizePt.w;
+          gl.uniform1f(dotProg.loc("uScale"), scale);
+          gl.uniform1f(dotProg.loc("uPoint"), Math.ceil((style.particleSize + 1) * scale) + 2);
+          gl.bindVertexArray(dotVao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf);
+          if (dotsCap < dots.data.length) {
+            gl.bufferData(gl.ARRAY_BUFFER, dots.data.byteLength, gl.DYNAMIC_DRAW);
+            dotsCap = dots.data.length;
+          }
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, dots.data, 0, dots.count * 3);
+          gl.drawArrays(gl.POINTS, 0, dots.count);
+          gl.disable(gl.BLEND);
+        }
+
+        gl.bindVertexArray(null);
+        gl.activeTexture(gl.TEXTURE0);
+        eng.copyTo2D(destCtx, pw, ph);
+      },
+      dispose: function () {
+        if (eng.lost) return;
+        dropScreen(screens.content);
+        dropScreen(screens.revealed);
+        screens.content = null;
+        screens.revealed = null;
+        var sk = Object.keys(scratches);
+        for (var i = 0; i < sk.length; i++) dropTarget(scratches[sk[i]]);
+        scratches = {};
+        gl.deleteProgram(mainProg.p);
+        gl.deleteProgram(blurProg.p);
+        gl.deleteProgram(copyProg.p);
+        gl.deleteProgram(dotProg.p);
+        gl.deleteBuffer(quadBuf);
+        gl.deleteBuffer(dotBuf);
+        gl.deleteVertexArray(quadVao);
+        gl.deleteVertexArray(dotVao);
+      },
+    };
   }
 
   function attachHeroSlideToConfirm(root) {
@@ -4141,7 +5358,7 @@
     var MORPH = { omega: 20, zeta: 1 };
     var HOME = { omega: 22, zeta: 0.75 };
     var POP = 0.12;
-    var FLICK = { speed: 0.52, from: 0.48, window: 85 };
+    var FLICK = { speed: 0.6, from: 0.5, window: 80 };
     var REST_CLIP = "inset(8px 0 round 999px)";
     var CHEVRON_PTS = [9.5, 5.5, 16, 12, 9.5, 18.5];
     var CHECK_PTS = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25];
@@ -4196,18 +5413,20 @@
     var shimmerAnims = [];
     var shimmering = false;
 
-    // Hero Page-Bend & Radial Distortion Wave state (single shared WebGL2 context!)
+    var wrapEl = root.closest("[data-sweep-keep]") || root;
+
+    // Hero Page-Bend (pullPage + sinking) & Verbatim Distortion Wave state (single shared WebGL2 context!)
     var heroSnapCanvas = document.createElement("canvas");
     var heroSnapTex = null;
+    var waveHeroCanvas = document.createElement("canvas");
+    var waveOverviewCanvas = document.createElement("canvas");
+    var waveRenderer = null;
     var sweepOverlay = null;
     var sweepCtx = null;
     var leanActive = false;
     var sweeping = false;
     var sweepRaf = 0;
-    var sweepPhase = "idle"; // "idle" | "lean" | "beat" | "wave"
-    var sweepStart = 0;
-    var sweepBeatStart = 0;
-    var sweepWaveStart = 0;
+    var sweepPhase = "idle"; // "idle" | "lean" | "waiting" | "beat" | "snap" | "turn" | "wave"
     var curLeanGather = 0;
     var curLeanHaze = 0;
     var sweepOrigin = { x: 200, y: 400 };
@@ -4215,12 +5434,34 @@
     var sweepSpan = 600;
     var sweepDpr = 1;
     var sweepInterruptBound = false;
+    var sinkSavedOrigin = "";
+    var sinkSavedTransform = "";
+    var sinkApplied = false;
+
+    function applySinking(gather, fromGather) {
+      if (!wrapEl) return;
+      if (!sinkApplied) {
+        sinkSavedOrigin = wrapEl.style.transformOrigin;
+        sinkSavedTransform = wrapEl.style.transform;
+        var br = wrapEl.getBoundingClientRect();
+        wrapEl.style.transformOrigin = (sweepOrigin.x - br.left).toFixed(1) + "px " + (sweepOrigin.y - br.top).toFixed(1) + "px";
+        sinkApplied = true;
+      }
+      var s = 1 / (1 + 1.0 * 0.16 * Math.max(0, gather - fromGather));
+      wrapEl.style.transform = "scale(" + s.toFixed(4) + ")";
+    }
+
+    function clearSinking() {
+      if (!sinkApplied || !wrapEl) return;
+      wrapEl.style.transformOrigin = sinkSavedOrigin;
+      wrapEl.style.transform = sinkSavedTransform;
+      sinkApplied = false;
+    }
 
     function ensureHeroOverlay() {
       if (!eng || eng.lost || prefersReducedMotion() || prefersReducedTransparency()) return false;
       var vw = window.innerWidth || 1280;
       var vh = window.innerHeight || 800;
-      // Full Retina DPR for razor-sharp bent Hero typography (EXACT 图2!)
       sweepDpr = Math.min(window.devicePixelRatio || 1, 2);
       var pw = Math.max(2, Math.round(vw * sweepDpr));
       var ph = Math.max(2, Math.round(vh * sweepDpr));
@@ -4233,6 +5474,7 @@
         document.body.appendChild(sweepOverlay);
         sweepCtx = sweepOverlay.getContext("2d");
       }
+      sweepOverlay.classList.remove("lg-sweep-overlay--wave");
       if (sweepOverlay.width !== pw || sweepOverlay.height !== ph) {
         sweepOverlay.width = pw;
         sweepOverlay.height = ph;
@@ -4240,7 +5482,7 @@
       if (!heroSnapTex) {
         heroSnapTex = eng.gl.createTexture();
       }
-      if (!captureHeroSnapshot(heroSnapCanvas, sweepDpr)) return false;
+      if (!captureHeroSnapshot(heroSnapCanvas, sweepDpr, false)) return false;
       eng.uploadTexture(heroSnapTex, heroSnapCanvas, true, false);
 
       var box = root.getBoundingClientRect();
@@ -4259,6 +5501,7 @@
         cancelAnimationFrame(sweepRaf);
         sweepRaf = 0;
       }
+      clearSinking();
       if (sweepOverlay && sweepOverlay.parentNode) {
         sweepOverlay.parentNode.removeChild(sweepOverlay);
       }
@@ -4274,9 +5517,12 @@
       setLoopActive("hero_sweep", false);
     }
 
-    function onSweepInterrupt() {
-      if (sweepPhase === "beat" || sweepPhase === "wave") {
+    function onSweepInterrupt(ev) {
+      if (sweepPhase === "wave") {
         teardownSweepOverlay();
+      } else if ((sweepPhase === "waiting" || sweepPhase === "beat" || sweepPhase === "snap") && ev && ev.type === "keydown" && ev.key === "Escape") {
+        teardownSweepOverlay();
+        enterPortalInstant();
       }
     }
     function bindSweepInterrupt() {
@@ -4304,7 +5550,7 @@
       var vh = window.innerHeight || 800;
       var pw = sweepOverlay.width;
       var ph = sweepOverlay.height;
-      var reach = sweepSpan * 1.18;
+      var reach = sweepSpan * 1.42;
       var scale = clamp(sweepSpan / 600, 0.45, 1.0);
       var box = root.getBoundingClientRect();
 
@@ -4329,98 +5575,100 @@
       gl.uniform1f(u.uGather, gather);
       gl.uniform1f(u.uHaze, haze);
       gl.uniform1f(u.uAbove, sweepAbove);
-      gl.uniform2f(u.uLean, 0.22, 0.52);
+      // Calibrated gravitational sag so all 3 Hero headline lines & lead visibly bow toward the confirmed orb (Reference 2!)
+      gl.uniform2f(u.uLean, 0.24, 0.62);
 
-      // Keep the live GlassSlideToConfirm capsule + its shadow halo razor-sharp on top
-      var keepPadX = 28;
-      var keepPadY = 24;
-      gl.uniform4f(
-        u.uKeep,
-        box.left + box.width * 0.5,
-        box.top + box.height * 0.5,
-        box.width * 0.5 + keepPadX,
-        box.height * 0.5 + keepPadY
-      );
-      gl.uniform1f(u.uKeepR, box.height * 0.5 + keepPadY);
+      // Keep the live slider + floating shadow halo razor-sharp on top (matches -mx-20 -mt-8 -mb-28)
+      var keepPadX = 64;
+      var keepPadTop = 28;
+      var keepPadBottom = 80;
+      var keepCx = box.left + box.width * 0.5;
+      var keepCy = box.top + (box.height + keepPadBottom - keepPadTop) * 0.5;
+      var keepHw = box.width * 0.5 + keepPadX;
+      var keepHh = (box.height + keepPadTop + keepPadBottom) * 0.5;
+      gl.uniform4f(u.uKeep, keepCx, keepCy, keepHw, keepHh);
+      gl.uniform1f(u.uKeepR, Math.min(keepHh, 80));
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       eng.copyTo2D(sweepCtx, pw, ph);
     }
 
-    function scrollToOverviewInstant() {
-      var overview = document.getElementById("overview");
-      var hero = document.querySelector("[data-hero-scene]");
-      var navEl = document.querySelector("[data-nav]");
-      var navH = navEl ? navEl.offsetHeight || 72 : 72;
-      var targetY = 0;
-      if (overview) {
-        var stage = hero ? hero.closest("[data-hero-stage]") : null;
-        if (stage && hero) {
-          targetY = stage.getBoundingClientRect().top + (window.scrollY || 0) + hero.offsetHeight - navH + 14;
-        } else {
-          targetY = overview.getBoundingClientRect().top + (window.scrollY || 0) - navH + 14;
+    function enterPortalInstant() {
+      if (window.TheodicPortal && typeof window.TheodicPortal.enterSite === "function") {
+        window.TheodicPortal.enterSite({ instant: true, updateHash: false });
+      } else {
+        document.documentElement.setAttribute("data-site-mode", "entered");
+        var overview = document.getElementById("overview");
+        if (overview) {
+          var rev = overview.querySelectorAll("[data-reveal]");
+          for (var i = 0; i < rev.length; i++) rev[i].classList.add("is-in");
         }
+        window.scrollTo(0, 0);
       }
-      targetY = Math.max(0, Math.round(targetY));
-
-      // Force immediate reveal of Overview bar & cards so they are crisp behind the expanding wave
-      if (overview) {
-        var rev = overview.querySelectorAll("[data-reveal]");
-        for (var i = 0; i < rev.length; i++) {
-          rev[i].classList.add("is-in");
-        }
-      }
-
-      var htmlEl = document.documentElement;
-      var prevBehavior = htmlEl.style.scrollBehavior;
-      htmlEl.style.scrollBehavior = "auto";
-      window.scrollTo(0, targetY);
-      htmlEl.style.scrollBehavior = prevBehavior;
-      window.dispatchEvent(new Event("scroll"));
     }
 
     function launchOverviewSweep() {
       if (sweeping) return;
       if (prefersReducedMotion() || prefersReducedTransparency() || !eng || eng.lost) {
-        // Accessible / non-WebGL clean scroll
-        var overview = document.getElementById("overview");
-        if (overview) {
-          overview.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-        }
+        enterPortalInstant();
         return;
       }
 
       if (!leanActive && !ensureHeroOverlay()) {
-        scrollToOverviewInstant();
+        enterPortalInstant();
+        return;
+      }
+
+      if (!waveRenderer) {
+        waveRenderer = createSharedWaveRenderer(eng);
+      }
+      if (!waveRenderer) {
+        teardownSweepOverlay();
+        enterPortalInstant();
         return;
       }
 
       sweeping = true;
-      sweepPhase = "beat";
-      sweepBeatStart = performance.now();
-      var beatMs = 420;
-      var waveMs = 1120;
-      var beatFromGather = curLeanGather;
-      var beatFromHaze = curLeanHaze;
-      var breakGather = 1.48;
-      var progWave = eng.getProgram("hero_sweep", HERO_SWEEP_FS, GATHER_VS);
-      if (!progWave) {
-        teardownSweepOverlay();
-        scrollToOverviewInstant();
-        return;
-      }
-      var uWave = eng.getUniformMap("hero_sweep", progWave);
-      var gl = eng.gl;
+      sweepPhase = "waiting";
+      var began = performance.now();
+      var beatStart = 0;
+      var snapStart = 0;
+      var waveStart = 0;
+      var leanFrom = curLeanGather;
+      var hazeFrom = curLeanHaze;
+      var snapFrom = leanFrom;
+      var promotedSuccess = false;
+
+      // Exact Bilal LANDING_TURN choreography tuned so the full gravitational sag is visibly bowed during beat (Reference 2!)
+      var GATHER_MS = 520;
+      var BEAT_MS = 380;
+      var SNAP_MS = 300;
+      var HOLD_GATHER = 1.55;
+      var BEAT_GATHER = 1.72;
+      var STRIKE_GATHER = 2.0;
+
       var vw = window.innerWidth || 1280;
       var vh = window.innerHeight || 800;
-      var maxDist = Math.max(
-        Math.hypot(sweepOrigin.x, sweepOrigin.y),
-        Math.hypot(vw - sweepOrigin.x, sweepOrigin.y),
-        Math.hypot(sweepOrigin.x, vh - sweepOrigin.y),
-        Math.hypot(vw - sweepOrigin.x, vh - sweepOrigin.y)
-      );
-      var bandW = clamp(Math.min(vw, vh) * 0.165, 96, 172);
-      var scale = clamp(Math.min(vw, vh) / 680, 0.72, 1.35);
+      var waveScaleK = clamp(Math.sqrt((vw * vh) / (393 * 852)), 0.75, 1.28);
+      var vwPt = vw / waveScaleK;
+      var vhPt = vh / waveScaleK;
+      var waveStyle = waveDefaultCenterStyle();
+      waveStyle.hairlineWidth /= Math.sqrt(waveScaleK);
+      waveStyle.particleSize /= Math.sqrt(waveScaleK);
+      var waveTotalSec = waveDuration(waveStyle);
+      var waveParticles = waveMakeParticles(waveStyle);
+      var waveDots = { data: new Float32Array(waveParticles.length * 3), count: 0 };
+      var waveFrontObj = waveNewFront();
+      var waveSpot = { x: 0, y: 0, a: 0 };
+      var releasePt = WAVE_COVER_ZONE + waveStyle.swell + 12;
+      var waveSrc = {
+        x: (sweepOrigin.x - 29 * waveScaleK) / waveScaleK,
+        y: (sweepOrigin.y - 29 * waveScaleK) / waveScaleK,
+        w: 58,
+        h: 58,
+      };
+      var easeStep = function (t) { return t * t * (3 - 2 * t); };
+      var landBlow = function (t) { return 1 - Math.pow(1 - t, 3); };
 
       setLoopActive("hero_sweep", true);
       bindSweepInterrupt();
@@ -4432,74 +5680,98 @@
           return;
         }
 
-        if (sweepPhase === "beat") {
-          var bt = clamp((now - sweepBeatStart) / beatMs, 0, 1);
-          var easeBt = bt * bt * (3 - 2 * bt);
-          curLeanGather = lerp(beatFromGather, breakGather, easeBt);
-          curLeanHaze = lerp(beatFromHaze, 1.0, easeBt);
+        if (sweepPhase === "waiting") {
+          var wt = clamp((now - began) / GATHER_MS, 0, 1);
+          curLeanGather = lerp(leanFrom, HOLD_GATHER, easeStep(wt));
+          curLeanHaze = Math.max(hazeFrom, clamp(wt * 0.65, 0, 0.72));
           drawHeroLean(curLeanGather, curLeanHaze);
-          if (bt >= 1) {
-            // Re-capture Hero snapshot cleanly including the confirmed blue orb? No: wave bursts straight from orb!
-            sweepPhase = "wave";
-            sweepWaveStart = now;
-            scrollToOverviewInstant();
-            bindSweepInterrupt();
+          applySinking(curLeanGather, leanFrom);
+
+          if (!promotedSuccess && (spCollapse.x > 0.88 || wt >= 0.72)) {
+            promotedSuccess = true;
+            state = "success";
+            root.setAttribute("data-state", "success");
+            schedule();
+          }
+          if (wt >= 1) {
+            if (!promotedSuccess) {
+              promotedSuccess = true;
+              state = "success";
+              root.setAttribute("data-state", "success");
+              schedule();
+            }
+            sweepPhase = "beat";
+            beatStart = now;
           }
           sweepRaf = requestAnimationFrame(stepSweep);
           return;
         }
 
-        var since = now - sweepWaveStart;
-        var k = clamp(since / waveMs, 0, 1);
-        if (k >= 1) {
+        if (sweepPhase === "beat") {
+          var bt = clamp((now - beatStart) / BEAT_MS, 0, 1);
+          curLeanGather = lerp(HOLD_GATHER, BEAT_GATHER, easeStep(bt));
+          curLeanHaze = lerp(0.65, 0.82, easeStep(bt));
+          drawHeroLean(curLeanGather, curLeanHaze);
+          applySinking(curLeanGather, leanFrom);
+          if (bt >= 1) {
+            snapStart = now;
+            snapFrom = curLeanGather;
+            sweepPhase = "snap";
+          }
+          sweepRaf = requestAnimationFrame(stepSweep);
+          return;
+        }
+
+        if (sweepPhase === "snap") {
+          var top = Math.max(STRIKE_GATHER, snapFrom);
+          var len = top > 0 ? SNAP_MS * (1 - snapFrom / top) : 0;
+          var blow = len > 0 ? clamp((now - snapStart) / len, 0, 1) : 1;
+          curLeanGather = snapFrom + (top - snapFrom) * landBlow(blow);
+          curLeanHaze = lerp(0.82, 1.0, easeStep(blow));
+          drawHeroLean(curLeanGather, curLeanHaze);
+          applySinking(curLeanGather, leanFrom);
+          if (blow >= 1) {
+            // Capture crisp Hero + light navbar right before live DOM swaps to entered mode
+            captureHeroSnapshot(waveHeroCanvas, sweepDpr, true);
+            clearSinking();
+            sweepOverlay.classList.add("lg-sweep-overlay--wave");
+            enterPortalInstant();
+            sweepPhase = "turn";
+          }
+          sweepRaf = requestAnimationFrame(stepSweep);
+          return;
+        }
+
+        if (sweepPhase === "turn") {
+          // 1 frame after enterSite(): #overview WebGL2 buttons & Bezier wires are laid out & painted!
+          captureOverviewSnapshot(waveOverviewCanvas, sweepDpr);
+          waveRenderer.setScreen(waveHeroCanvas, vwPt, vhPt, waveStyle.blur, "content");
+          waveRenderer.setScreen(waveOverviewCanvas, vwPt, vhPt, waveStyle.blur, "revealed");
+          waveStart = now;
+          sweepPhase = "wave";
+        }
+
+        var sinceSec = (now - waveStart) / 1000;
+        var p = clamp(sinceSec / waveTotalSec, 0, 1);
+        if (p >= 1) {
           teardownSweepOverlay();
           return;
         }
 
-        var pw = sweepOverlay.width;
-        var ph = sweepOverlay.height;
-        // Smooth radial expansion so the circular distortion ring crosses mid-screen gracefully
-        var travelK = 1 - Math.pow(1 - k, 2.0);
-        var front = travelK * (maxDist + bandW * 2.0);
-        var rel = Math.max(0, 1 - since / 280);
-        var gNow = breakGather * rel * rel;
-        var rampIn = clamp(since / 90, 0, 1);
-        var fadeOut = 1 - (k > 0.66 ? Math.pow((k - 0.66) / 0.34, 1.5) : 0);
-        var waveAlpha = rampIn * fadeOut;
-        var edgeWindow = clamp((k - 0.1) / 0.68, 0, 1);
-        var edgeAlpha = k < 0.78 ? Math.sin(edgeWindow * Math.PI) * 0.52 : 0;
-
-        eng.ensureSize(pw, ph);
-        gl.viewport(0, 0, pw, ph);
-        gl.disable(gl.BLEND);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.useProgram(progWave);
-        eng.bindQuad(progWave, "aPos");
-
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, heroSnapTex);
-        gl.uniform1i(uWave.uPage, 0);
-
-        gl.uniform2f(uWave.uRes, vw, vh);
-        gl.uniform2f(uWave.uOrigin, sweepOrigin.x, sweepOrigin.y);
-        gl.uniform1f(uWave.uDpr, sweepDpr);
-        gl.uniform1f(uWave.uTime, since / 1000);
-        gl.uniform1f(uWave.uFront, front);
-        gl.uniform1f(uWave.uBandW, bandW);
-        gl.uniform1f(uWave.uGather, gNow);
-        gl.uniform1f(uWave.uSpan, sweepSpan);
-        gl.uniform1f(uWave.uScale, scale);
-        gl.uniform1f(uWave.uAmp, 36 * scale);
-        gl.uniform1f(uWave.uAberr, 7.0 * scale);
-        gl.uniform1f(uWave.uSwell, 18 * scale);
-        gl.uniform1f(uWave.uEdge, 20 * scale);
-        gl.uniform1f(uWave.uEdgeAlpha, edgeAlpha);
-        gl.uniform1f(uWave.uWaveAlpha, waveAlpha);
-        gl.uniform1f(uWave.uDots, 0.5);
-
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        eng.copyTo2D(sweepCtx, pw, ph);
+        waveFrontCompute(p, waveSrc, vwPt, vhPt, waveStyle, waveFrontObj);
+        var count = 0;
+        for (var i = 0; i < waveParticles.length; i++) {
+          var pt = waveParticles[i];
+          waveParticleAt(pt, waveFrontObj, waveSrc, waveStyle, waveSpot);
+          if (waveSpot.a <= 0.002) continue;
+          waveDots.data[count * 3] = waveSpot.x;
+          waveDots.data[count * 3 + 1] = waveSpot.y;
+          waveDots.data[count * 3 + 2] = Math.floor(pt.size * 10) + Math.min(waveSpot.a, 0.999);
+          count++;
+        }
+        waveDots.count = count;
+        var lumps = waveRimLumps(p * waveTotalSec, vwPt, vhPt, waveStyle.cornerRadius, waveStyle.rimPulse);
+        waveRenderer.renderTo2D(sweepCtx, sweepOverlay.width, sweepOverlay.height, waveFrontObj, waveStyle, lumps, waveDots, releasePt);
 
         sweepRaf = requestAnimationFrame(stepSweep);
       }
@@ -4509,7 +5781,7 @@
     function syncShimmer() {
       if (!bandEl || !litEl) return;
       var txt = (litEl.textContent || "").trim();
-      var spread = Math.max(44, Math.min(110, 4 * txt.length));
+      var spread = Math.max(48, Math.min(120, 4.5 * txt.length));
       var mask = "linear-gradient(90deg, transparent, #000, transparent) center / " + spread + "px 100% no-repeat";
       bandEl.style.mask = mask;
       bandEl.style.webkitMask = mask;
@@ -4520,54 +5792,120 @@
       for (var i = 0; i < shimmerAnims.length; i++) shimmerAnims[i].cancel();
       shimmerAnims = [];
       if (!shouldRun || typeof bandEl.animate !== "function") return;
-      var timing = { duration: 2200, iterations: Infinity };
+      var timing = { duration: 2000, iterations: Infinity };
       shimmerAnims = [
         bandEl.animate({ transform: ["translateX(-75%)", "translateX(75%)"] }, timing),
         litEl.animate({ transform: ["translateX(75%)", "translateX(-75%)"] }, timing),
       ];
     }
 
+    var litScratch = document.createElement("canvas");
     function paintSlideBackdrop(padX, padTop, padBottom, dpr) {
       if (!eng || eng.lost || !backTex) return;
-      var tw = Math.max(2, Math.round((W + padX * 2) * dpr));
-      var th = Math.max(2, Math.round((h + padTop + padBottom) * dpr));
+      var cw = W + padX * 2;
+      var ch = h + padTop + padBottom;
+      var tw = Math.max(2, Math.round(cw * dpr));
+      var th = Math.max(2, Math.round(ch * dpr));
       if (backCanvas.width !== tw || backCanvas.height !== th) {
         backCanvas.width = tw;
         backCanvas.height = th;
       }
       var bctx = backCanvas.getContext("2d");
       if (!bctx) return;
+      var rootRect = root.getBoundingClientRect();
       bctx.save();
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // Warm travertine hero ground
-      bctx.fillStyle = "#F2EBE3";
-      bctx.fillRect(0, 0, W + padX * 2, h + padTop + padBottom);
 
-      // Recessed track pill bed
+      // 1. Live Hero travertine wall (+ any overlapping arch/veil pixels behind the capsule)
+      bctx.fillStyle = "#F2EBE3";
+      bctx.fillRect(0, 0, cw, ch);
+      var heroImg = document.querySelector(".hero__img");
+      if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
+        var ir = heroImg.getBoundingClientRect();
+        var bx0 = rootRect.left - padX;
+        var by0 = rootRect.top - padTop;
+        if (ir.width > 10 && ir.right > bx0 && ir.left < bx0 + cw && ir.bottom > by0 && ir.top < by0 + ch) {
+          bctx.drawImage(heroImg, ir.left - bx0, ir.top - by0, ir.width, ir.height);
+        }
+      }
+      var veilGrad = bctx.createLinearGradient(0, 0, cw, 0);
+      veilGrad.addColorStop(0, "rgba(250, 248, 245, 0.34)");
+      veilGrad.addColorStop(1, "rgba(250, 248, 245, 0.16)");
+      bctx.fillStyle = veilGrad;
+      bctx.fillRect(0, 0, cw, ch);
+
+      // 2. Recessed smoked-travertine track bed
       var off = clamp(spCollapse.x, 0, 1) * travel;
       var trackX = padX + off;
       var trackW = Math.max(h, W - off);
       var r = h * 0.5;
       bctx.beginPath();
       bctx.roundRect(trackX, padTop, trackW, h, r);
-      bctx.fillStyle = "rgba(23, 23, 23, 0.09)";
+      bctx.fillStyle = "rgba(23, 23, 23, 0.115)";
       bctx.fill();
+      bctx.strokeStyle = "rgba(23, 23, 23, 0.085)";
+      bctx.lineWidth = 1;
+      bctx.stroke();
 
-      // Label text inside track fades cleanly by 32% drag so dragged lens stays crystal clear
+      // 3. Dim label + LIVE MOVING SHIMMER BAND underneath the clear glass lens (verbatim Bilal paintBand!)
       var p = clamp(spX.x / travel, 0, 1);
-      var labelAlpha = clamp(1 - p * 3.1, 0, 1) * (1 - clamp(spCollapse.x * 3, 0, 1));
-      if (labelAlpha > 0.03) {
+      var c = clamp(spCollapse.x, 0, 1);
+      var labelAlpha = (1 - 0.7 * p) * (1 - waveSmooth(0, 1 / 3, c));
+      if (labelAlpha > 0.02) {
         var dimSpan = root.querySelector(".lg-slide__dim");
         var txt = dimSpan ? (dimSpan.textContent || "").trim() : "";
         if (txt) {
           var cs = getComputedStyle(root);
+          var fontStr = (cs.fontWeight || "500") + " " + (cs.fontSize || "16.5px") + " " + (cs.fontFamily || "sans-serif");
+          var dimRect = dimSpan.getBoundingClientRect();
+          var lx = padX + (dimRect.left - rootRect.left) + dimRect.width * 0.5;
+          var ly = padTop + h * 0.5;
+
+          bctx.save();
           bctx.globalAlpha = labelAlpha;
-          bctx.font = (cs.fontWeight || "500") + " " + (cs.fontSize || "15.5px") + " " + (cs.fontFamily || "sans-serif");
-          bctx.fillStyle = "rgba(23, 23, 23, 0.72)";
+          bctx.font = fontStr;
+          bctx.fillStyle = "rgba(23, 23, 23, 0.52)";
           bctx.textAlign = "center";
           bctx.textBaseline = "middle";
-          var labelCenterX = padX + h + (W - h - 12) * 0.5 + 12 * p;
-          bctx.fillText(txt, labelCenterX, padTop + h * 0.5);
+          bctx.fillText(txt, lx, ly);
+
+          // Overlay the live moving shimmer band gradient on the label text so it refracts through the clear orb!
+          if (shimmering && bandEl && litEl && dimRect.width > 4 && dimRect.height > 4) {
+            var sw = Math.ceil(dimRect.width + 8);
+            var sh = Math.ceil(dimRect.height + 8);
+            var spw = Math.ceil(sw * dpr);
+            var sph = Math.ceil(sh * dpr);
+            if (litScratch.width !== spw || litScratch.height !== sph) {
+              litScratch.width = spw;
+              litScratch.height = sph;
+            }
+            var lctx = litScratch.getContext("2d");
+            if (lctx) {
+              lctx.save();
+              lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              lctx.clearRect(0, 0, sw, sh);
+              lctx.font = fontStr;
+              lctx.fillStyle = "rgba(23, 23, 23, 0.98)";
+              lctx.textAlign = "center";
+              lctx.textBaseline = "middle";
+              lctx.fillText(txt, sw * 0.5, sh * 0.5);
+
+              var lane = bandEl.getBoundingClientRect();
+              var mid = lane.left + lane.width * 0.5 - (dimRect.left - 4);
+              var half = Math.max(24, Math.min(60, 2.25 * txt.length));
+              var grad = lctx.createLinearGradient(mid - half, 0, mid + half, 0);
+              grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+              grad.addColorStop(0.5, "#000");
+              grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+              lctx.globalCompositeOperation = "destination-in";
+              lctx.fillStyle = grad;
+              lctx.fillRect(0, 0, sw, sh);
+              lctx.restore();
+
+              bctx.drawImage(litScratch, padX + (dimRect.left - rootRect.left) - 4, ly - sh * 0.5, sw, sh);
+            }
+          }
+          bctx.restore();
         }
       }
       bctx.restore();
@@ -4643,19 +5981,22 @@
         bulged = false;
       }
 
-      var fade = clamp(1 - p * 3.1, 0, 1) * (1 - clamp(c * 3, 0, 1));
+      // Verbatim Bilal label fade: stays visible so the clear lens refracts the shimmering label as it crosses!
+      var fade = (1 - 0.7 * p) * (1 - waveSmooth(0, 1 / 3, c));
       labelEl.style.translate = (12 * p).toFixed(2) + "px";
       labelEl.style.opacity = fade.toFixed(3);
-      var statusOp = clamp((c - 0.42) * 1.8, 0, 1);
-      statusEl.style.opacity = (statusOp * statusOp * (3 - 2 * statusOp)).toFixed(3);
+      statusEl.style.opacity = waveSmooth(0.5, 1, c).toFixed(3);
 
       var u = clamp(spDissolve.x, 0, 1);
       var k = clamp(spMorph.x, 0, 1);
+      var pc = clamp(spPress.x, 0, 1);
       var useWebGL = Boolean(eng && !eng.lost && ctx && !prefersReducedTransparency());
       doneEl.style.opacity = useWebGL ? "0" : Math.sqrt(u).toFixed(3);
       bed.style.opacity = u > 0 ? (1 - u).toFixed(3) : "";
       markEl.style.opacity = (1 - u).toFixed(3);
       checkEl.style.opacity = u.toFixed(3);
+      if (pc > 0.35 && u < 0.5) root.setAttribute("data-glass-traveling", "");
+      else root.removeAttribute("data-glass-traveling");
       if (inkPath && checkPath) {
         var dStr = markPathFor(k);
         inkPath.setAttribute("d", dStr);
@@ -4668,13 +6009,16 @@
         root.setAttribute("aria-valuenow", nowStr);
       }
 
-      // Render circular WebGL2 liquid-glass thumb
-      if (useWebGL) {
+      // Verbatim Bilal GlassSlideToConfirm lensOn lifecycle:
+      // At pure rest (idle, pc ~ 0, u ~ 0) show the radiant pure-white porcelain CSS disc (Reference 1!);
+      // the instant interaction/motion/confirm starts, seamlessly hand off to the crystal-clear WebGL2 lens!
+      var lensActive = useWebGL && (pc > 0.015 || u > 0.015 || state !== "idle" || input !== "none" || Math.abs(spX.x) > 1.0);
+      if (lensActive) {
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var spill = state !== "idle" ? 32 : 0;
-        var padX = Math.round(d * 0.55 + 14) + OVERFLOW + spill;
-        var padTop = Math.round(d * 0.35 + 10) + spill;
-        var padBottom = Math.round(d * 0.8 + 12) + spill;
+        var spill = state !== "idle" ? 64 : 0;
+        var padX = Math.round(d * 0.75 + 12) + OVERFLOW + spill;
+        var padTop = Math.round(d * 0.3 + 6) + spill;
+        var padBottom = Math.round(d * 1.1 + 8) + spill;
         var cw = W + padX * 2;
         var ch = h + padTop + padBottom;
         var pw = Math.round(cw * dpr);
@@ -4690,17 +6034,18 @@
 
         paintSlideBackdrop(padX, padTop, padBottom, dpr);
 
-        var pc = clamp(spPress.x, 0, 1);
         var frost = 1 - pc;
+        var sUnit = d / 80;
+        var OPTICS = 0.9;
         var thumbCx = padX + pad + shown + r;
         var thumbCy = padTop + h * 0.5;
-        var rx = r * (1 + SWELL * clamp(spPress.x, -0.1, 1.15)) * stretchX;
-        var ry = r * (1 + SWELL * clamp(spPress.x, -0.1, 1.15)) * stretchY;
-        // Dissolve white frosted glass [1, 1, 1] -> rich Apple Azure-Cobalt [0.08, 0.44, 0.96] (#1470F5)
+        var rx = r * (1 + SWELL * clamp(spPress.x, -0.12, 1.15)) * stretchX;
+        var ry = r * (1 + SWELL * clamp(spPress.x, -0.12, 1.15)) * stretchY;
+        // Dissolve pure white [1, 1, 1] -> verbatim Bilal #3291FF [0.196, 0.569, 1.0]
         var col = [
-          lerp(1.0, 0.08, u),
-          lerp(1.0, 0.44, u),
-          lerp(1.0, 0.96, u),
+          lerp(1.0, 0.196, u),
+          lerp(1.0, 0.569, u),
+          lerp(1.0, 1.0, u),
         ];
 
         renderBilalGlass(ctx, pw, ph, {
@@ -4711,49 +6056,57 @@
           hw: rx,
           hh: ry,
           radius: Math.min(rx, ry),
-          bevel: Math.min(rx, ry) * lerp(0.45, 0.65, pc),
-          textured: pc > 0.04 && u < 0.45,
+          bevel: lerp(33.6, 62 * OPTICS, pc) * sUnit,
+          textured: pc > 0.03 && u < 0.45,
           backTex: backTex,
           aroundTex: backTex,
           aroundBox: [0, 0, cw, ch],
           aroundScale: dpr,
-          mirror: pc > 0.06 && u < 0.45,
+          mirror: pc > 0.05 && u < 0.45,
           surface: [0.949, 0.922, 0.89],
           color: col,
-          frost: u > 0.3 ? 0 : frost * 0.92,
-          frostBlur: lerp(0.4, 3.0, frost),
-          frostMix: u > 0.3 ? 0 : lerp(0.16, 0.92, frost),
-          refract: lerp(4, 20, pc) * (1 - u),
+          frost: u > 0.35 ? 0 : frost,
+          frostBlur: lerp(0.35, 3.0, frost),
+          frostMix: u > 0.35 ? 0 : lerp(0.06, 0.96, frost),
+          blurCenter: lerp(0.35, 3.0, frost),
+          blurEdge: lerp(1.8, 3.4, frost),
+          refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc) * (1 - u) * sUnit,
           mag: 0.12 * pc * (1 - u),
-          disp: 0.24 * pc * (1 - u),
-          rim: lerp(0.48, 0.64, Math.max(pc, u)),
-          fresnel: lerp(0.28, 0.4, Math.max(pc, u)),
-          caustic: 0.16,
-          inner: lerp(0.08, 0.16, Math.max(pc, u)),
-          topRefl: lerp(0.18, 0.28, Math.max(pc, u)),
-          topBase: 0.02,
-          edgeClear: pc * 0.2,
-          saturation: 1.25,
-          borderColor: u > 0.4 ? [0.65, 0.86, 1] : [1, 1, 1],
-          borderWidth: 0.85,
-          borderAlpha: u > 0.4 ? 0.34 : lerp(0.6, 0.38, pc),
-          shadow: lerp(0.09, 0.14, pc),
-          shadowSoft: lerp(8, 13, pc),
-          shadowOffset: lerp(2.5, 6, pc),
-          glow: [0, 0, Math.max(26, d * 1.25), glowAmt],
+          disp: 0.14 * pc * (1 - u),
+          rim: lerp(0.62, 0.78, Math.max(pc, u)),
+          fresnel: lerp(0.34, 0.5, Math.max(pc, u)),
+          caustic: 0.2,
+          inner: u > 0.35 ? 0.12 : lerp(0.02, 0.038, pc),
+          topRefl: u > 0.35 ? 0.2 : lerp(0.04, 0.08, pc),
+          topBase: 0.012,
+          edgeClear: 0,
+          saturation: 1.24,
+          borderColor: u > 0.4 ? [0.76, 0.92, 1] : [1, 1, 1],
+          borderWidth: 0.95,
+          borderAlpha: u > 0.4 ? 0.4 : lerp(0.75, 0.52, pc),
+          shadow: 0.12 * lerp(0.55, 1, pc),
+          shadowSoft: 34 * OPTICS * lerp(0.6, 1, pc) * sUnit,
+          shadowOffset: 22 * OPTICS * lerp(0.5, 1, pc) * sUnit,
+          glow: [0, 0, Math.max(30, d * 1.45), glowAmt],
+          glowHalo: u > 0.35 && glowAmt > 0.01 ? [1.0, 0.0] : [0, 0],
         });
         root.setAttribute("data-glass-moving", "");
       } else {
+        if (ctx && canvas.width > 0 && canvas.height > 0) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
         root.removeAttribute("data-glass-moving");
       }
 
-      // Live Page-Bend coupling ONLY while actively dragging/gliding/un-bending from idle (never during post-sweep reset or after confirm!)
+      // Live Page-Bend coupling ONLY while actively dragging/gliding/un-bending from idle
+      // Verbatim Bilal pullPage: SWEEP.drag = 0.2, dragCurve = 3, dragHaze = 1
       if (state === "idle" && !reopening && !homing && !sweeping && !prefersReducedMotion() && !prefersReducedTransparency()) {
         if (p > 0.015 && (input !== "none" || locked || leanActive)) {
           if (!leanActive) ensureHeroOverlay();
           if (leanActive) {
-            curLeanGather = 0.78 * Math.pow(p, 1.5);
-            curLeanHaze = 0.9 * Math.pow(p, 1.4);
+            var pk = Math.pow(p, 2.5);
+            curLeanGather = 0.26 * pk;
+            curLeanHaze = 1.0 * pk;
             drawHeroLean(curLeanGather, curLeanHaze);
           }
         } else if (leanActive && input === "none" && !locked && p <= 0.015) {
@@ -4774,21 +6127,15 @@
       state = "pending";
       root.setAttribute("data-state", "pending");
       syncShimmer();
-      // Immediately promote to confirmed visual state once track collapses, then launch Distortion Wave!
-      setTimeout(function () {
-        if (!locked) return;
-        state = "success";
-        root.setAttribute("data-state", "success");
-        schedule();
-        launchOverviewSweep();
-      }, 140);
+      schedule();
+      launchOverviewSweep();
     }
 
     function resetSlide() {
-      if (state === "idle" && !locked && !arrived && spX.x < 1) return;
       teardownSweepOverlay();
       state = "idle";
       root.setAttribute("data-state", "idle");
+      root.removeAttribute("data-glass-traveling");
       locked = false;
       arrived = false;
       reopening = false;
@@ -4804,6 +6151,7 @@
       spPopX.x = 0; spPopX.v = 0;
       spPopY.x = 0; spPopY.v = 0;
       glowAmt = 0; glowHold = 0;
+      measure();
       writeDomAndGlass();
       syncShimmer();
     }
@@ -4818,7 +6166,7 @@
       if (input === "drag") {
         goal = dragGoal < 0 ? (pad * dragGoal) / (d * 0.5 - dragGoal) : Math.min(dragGoal, travel);
       } else if (input === "glide") {
-        glideProgress = still ? 1 : Math.min(1, glideProgress + dt / 0.42);
+        glideProgress = still ? 1 : Math.min(1, glideProgress + dt / 0.46);
         var eg = glideProgress * glideProgress * (3 - 2 * glideProgress);
         goal = eg * travel;
         if (glideProgress >= 1) commitSlide();
@@ -4843,7 +6191,7 @@
         moving = a || b || e;
       }
 
-      if (locked && !arrived && !reopening && Math.abs(spX.x - travel) <= Math.max(4, d * 0.08)) {
+      if (locked && !arrived && !reopening && Math.abs(spX.x - travel) <= Math.max(4, d * 0.06)) {
         arrived = true;
         triggerConfirm();
       }
@@ -4861,12 +6209,13 @@
         homing = true;
       }
 
-      var confirmed = state === "success" && input === "none" && spCollapse.x > 0.72;
+      var confirmed = state === "success" && input === "none" && spCollapse.x > 0.85;
       if (confirmed && !greeted && !still) {
-        spPopX.v += 22;
-        spPopY.v += 15;
-        glowAmt = 0.65;
-        glowHold = 0.06;
+        // Verbatim Bilal POP_KICK_X = 29, POP_KICK_Y = 18.7 + GLOW_BRIEF press halo!
+        spPopX.v += 29;
+        spPopY.v += 18.7;
+        glowAmt = 0.95;
+        glowHold = GLOW_BRIEF.hold;
       }
       greeted = confirmed;
 
@@ -4888,14 +6237,16 @@
 
       if (glowAmt > 0.005) {
         if (glowHold > 0) glowHold = Math.max(0, glowHold - dt);
-        else glowAmt *= Math.exp(-9 * dt);
+        else glowAmt *= Math.exp(-GLOW_BRIEF.fadeSpeed * dt);
         if (glowAmt <= 0.005) glowAmt = 0;
       }
 
       writeDomAndGlass();
       syncShimmer();
 
-      if (!still && (moving || closing || marking || freed || glowAmt > 0 || input === "glide")) {
+      // Keep clear glass lens updating over the live moving shimmer band while actively held/sliding
+      var glinting = shimmering && spPress.x > 0.05 && input !== "none";
+      if (!still && (moving || closing || marking || freed || glowAmt > 0 || glinting || input === "glide")) {
         rafId = requestAnimationFrame(tick);
       } else {
         lastT = 0;
@@ -4919,16 +6270,34 @@
       return ev.clientX - root.getBoundingClientRect().left;
     }
 
+    // Keyboard-only focus ring: eliminates Chrome's persistent blue ring around role="slider" on mouse click!
+    var lastInputKeyboard = false;
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "Tab" || e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Enter" || e.key === " ") {
+        lastInputKeyboard = true;
+      }
+    }, true);
+    window.addEventListener("pointerdown", function () {
+      lastInputKeyboard = false;
+      root.removeAttribute("data-focus-ring");
+    }, true);
+    root.addEventListener("focus", function () {
+      if (lastInputKeyboard) root.setAttribute("data-focus-ring", "true");
+    });
+    root.addEventListener("blur", function () {
+      root.removeAttribute("data-focus-ring");
+    });
+
     var downAtRest = false;
     root.addEventListener("pointerdown", function (e) {
       if (e.button !== 0 || locked || state !== "idle") return;
+      root.removeAttribute("data-focus-ring");
       var at = localX(e);
       var left = pad + spX.x;
       downX = e.clientX;
       downTime = performance.now();
       downAtRest = spX.x < 12;
       nudged = true;
-      // Only grabbing the thumb (or starting a drag from rest) begins a drag; never auto-glide on mousedown
       if (at >= left - 20 && at <= left + d + 24) {
         input = "drag";
         finger = e.pointerId;
@@ -4939,7 +6308,6 @@
         root.style.cursor = "grabbing";
         schedule();
       } else if (downAtRest) {
-        // Track click candidate: wait for clean pointerup before deciding to glide
         input = "drag";
         finger = e.pointerId;
         grab = at;
@@ -4975,7 +6343,6 @@
       trail = [];
 
       if (e.type === "pointerup" && downAtRest && moved < 6 && elapsed < 260) {
-        // Deliberate stationary click from rest: glide smoothly to explore!
         input = "glide";
         glideProgress = clamp(spX.x / travel, 0, 1);
       } else if (e.type === "pointerup" && (way >= 0.86 || (way >= FLICK.from && speed >= FLICK.speed))) {
@@ -5020,16 +6387,40 @@
       }
     });
 
-    // Reset slider gracefully when user scrolls back up to the Hero
+    // Portal cover wheel tactile cue: since vertical scrolling does not turn past Hero,
+    // a downward wheel attempt gently nudges the glass orb to invite sliding!
+    var lastWheelNudge = 0;
     window.addEventListener(
-      "scroll",
-      function () {
-        if (!sweeping && state !== "idle" && (window.scrollY || 0) < 48) {
-          resetSlide();
+      "wheel",
+      function (ev) {
+        if (
+          document.documentElement.getAttribute("data-site-mode") !== "cover" ||
+          locked ||
+          state !== "idle" ||
+          input !== "none" ||
+          sweeping ||
+          prefersReducedMotion() ||
+          ev.deltaY <= 18
+        ) {
+          return;
         }
+        var now = performance.now();
+        if (now - lastWheelNudge < 2200) return;
+        lastWheelNudge = now;
+        spX.v = 5.4 * d;
+        schedule();
       },
       { passive: true }
     );
+
+    // Sync cleanly when switching back to cover mode
+    window.addEventListener("theodic:sitemode", function (ev) {
+      if (ev && ev.detail === "cover") {
+        requestAnimationFrame(function () {
+          resetSlide();
+        });
+      }
+    });
 
     if (typeof IntersectionObserver === "function") {
       new IntersectionObserver(function (entries) {
@@ -5057,11 +6448,13 @@
       eng.onContextEvent({
         onLost: function () {
           teardownSweepOverlay();
+          waveRenderer = null;
           writeDomAndGlass();
         },
         onRestored: function () {
           backTex = eng.gl.createTexture();
           heroSnapTex = null;
+          waveRenderer = null;
           measure();
           writeDomAndGlass();
         },
@@ -5075,11 +6468,19 @@
         clearInterval(nudgeTimer);
         return;
       }
-      if (!visible || locked || state !== "idle" || input !== "none" || prefersReducedMotion() || document.hidden) {
+      if (
+        document.documentElement.getAttribute("data-site-mode") !== "cover" ||
+        !visible ||
+        locked ||
+        state !== "idle" ||
+        input !== "none" ||
+        prefersReducedMotion() ||
+        document.hidden
+      ) {
         return;
       }
       nudgeCount++;
-      spX.v = 6.8 * d;
+      spX.v = 6.2 * d;
       schedule();
     }, 6500);
 
@@ -5098,7 +6499,7 @@
       },
       reset: resetSlide,
       getState: function () {
-        return { state: state, sweeping: sweeping, leanActive: leanActive, valueNow: valueNow };
+        return { state: state, sweeping: sweeping, sweepPhase: sweepPhase, leanActive: leanActive, valueNow: valueNow };
       },
     };
     return heroSlideApi;
