@@ -37,17 +37,154 @@
     });
   }
 
-  // 2b. "#top" links: the hero is position:sticky inside its stage, so native fragment
-  // scrolling would target its stuck box instead of the page origin. Scroll to 0 explicitly.
+  // 2b. Portal Cover Mode controller: Hero is a dedicated full-screen entrance;
+  // sliding the capsule or choosing a navigation section unlocks the scrollable site,
+  // while clicking the Theodic brand wordmark (#top) returns to the Hero cover.
+  const setNavThemeImmediate = (next, instant = false) => {
+    if (!nav) return;
+    if (instant) nav.classList.add('is-instant');
+    if (nav.getAttribute('data-nav-theme') !== next) {
+      nav.setAttribute('data-nav-theme', next);
+      window.dispatchEvent(new CustomEvent('theodic:navtheme', { detail: next }));
+    }
+    if (instant) {
+      void nav.offsetWidth;
+      requestAnimationFrame(() => nav.classList.remove('is-instant'));
+    }
+  };
+
+  const revealOverviewImmediate = () => {
+    const overview = document.getElementById('overview');
+    if (!overview) return;
+    overview.querySelectorAll('[data-reveal]').forEach((el) => {
+      el.classList.add('is-in');
+    });
+  };
+
+  const getSiteMode = () => root.getAttribute('data-site-mode') || 'cover';
+
+  const enterSite = (opts = {}) => {
+    const targetHash = (opts.hash || '').replace(/^#/, '');
+    const wasCover = getSiteMode() !== 'entered';
+    root.setAttribute('data-site-mode', 'entered');
+    setNavThemeImmediate('dark', Boolean(opts.instant));
+    revealOverviewImmediate();
+
+    if (wasCover) {
+      window.dispatchEvent(new CustomEvent('theodic:sitemode', { detail: 'entered' }));
+    }
+
+    const scrollTarget = () => {
+      const prevBehavior = root.style.scrollBehavior;
+      if (opts.instant) root.style.scrollBehavior = 'auto';
+      if (targetHash && targetHash !== 'overview' && targetHash !== 'main') {
+        const sec = document.getElementById(targetHash);
+        if (sec) {
+          sec.scrollIntoView({ behavior: opts.instant || motionQuery.matches ? 'auto' : 'smooth', block: 'start' });
+          if (opts.instant) {
+            requestAnimationFrame(() => {
+              const prev2 = root.style.scrollBehavior;
+              root.style.scrollBehavior = 'auto';
+              sec.scrollIntoView({ behavior: 'auto', block: 'start' });
+              root.style.scrollBehavior = prev2;
+            });
+          }
+        } else {
+          window.scrollTo(0, 0);
+        }
+      } else {
+        window.scrollTo(0, 0);
+      }
+      if (opts.instant) root.style.scrollBehavior = prevBehavior;
+      window.dispatchEvent(new Event('scroll'));
+    };
+
+    if (opts.instant) {
+      scrollTarget();
+    } else {
+      requestAnimationFrame(scrollTarget);
+    }
+
+    if (opts.updateHash !== false) {
+      const nextHash = targetHash && targetHash !== 'overview' && targetHash !== 'main' ? '#' + targetHash : '';
+      if (nextHash && window.location.hash !== nextHash) {
+        try { history.pushState(null, '', nextHash); } catch (_) {}
+      }
+    }
+  };
+
+  const returnToCover = (opts = {}) => {
+    if (drawer && typeof drawer.hidePopover === 'function') {
+      try { drawer.hidePopover(); } catch (_) {}
+    }
+    const prevBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    root.setAttribute('data-site-mode', 'cover');
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = prevBehavior;
+    setNavThemeImmediate('hero');
+    document.querySelectorAll('.nav__links a[aria-current="true"]').forEach((a) => {
+      a.removeAttribute('aria-current');
+    });
+    if (window.TheodicGlass && typeof window.TheodicGlass.resetHeroSlide === 'function') {
+      window.TheodicGlass.resetHeroSlide();
+    }
+    window.dispatchEvent(new CustomEvent('theodic:sitemode', { detail: 'cover' }));
+    window.dispatchEvent(new Event('scroll'));
+    if (opts.updateHash !== false && window.location.hash) {
+      try { history.pushState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+    }
+  };
+
+  window.TheodicPortal = {
+    getMode: getSiteMode,
+    enterSite,
+    returnToCover,
+  };
+
+  // Sync initial deep-link mode cleanly on load
+  const bootHash = (window.location.hash || '').replace(/^#/, '');
+  if (bootHash && bootHash !== 'top') {
+    enterSite({ hash: bootHash, instant: true, updateHash: false });
+  } else {
+    root.setAttribute('data-site-mode', 'cover');
+    setNavThemeImmediate('hero');
+  }
+
+  // "#top" brand links return cleanly to the Hero cover portal
   document.querySelectorAll('a[href="#top"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      window.scrollTo({ top: 0, behavior: motionQuery.matches ? 'auto' : 'smooth' });
-      if (window.location.hash && window.location.hash !== '#top') {
-        try { history.pushState(null, '', '#top'); } catch (_) {}
+      if (getSiteMode() !== 'cover') {
+        returnToCover();
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     });
+  });
+
+  // Interior hash links enter the site cleanly when clicked from Hero cover mode
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const href = link.getAttribute('href') || '';
+    if (!href || href === '#' || href === '#top') return;
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const targetId = href.slice(1);
+      if (getSiteMode() === 'cover') {
+        event.preventDefault();
+        enterSite({ hash: targetId, instant: true });
+      }
+    });
+  });
+
+  window.addEventListener('hashchange', () => {
+    const h = (window.location.hash || '').replace(/^#/, '');
+    if (h && h !== 'top') {
+      if (getSiteMode() !== 'entered') enterSite({ hash: h, instant: true, updateHash: false });
+    } else if (getSiteMode() !== 'cover') {
+      returnToCover({ updateHash: false });
+    }
   });
 
   // 3. Stagger index setup

@@ -328,6 +328,11 @@ html:not(.js) .nav { position: absolute; }
   border-bottom-color: rgba(23, 23, 23, .07);
   color: var(--color-ink);
 }
+.nav.is-instant,
+.nav.is-instant *,
+.nav.is-instant *::before {
+  transition: none !important;
+}
 
 .nav__progress {
   position: absolute;
@@ -717,15 +722,16 @@ html:not(.js) .nav { position: absolute; }
   pointer-events: none;
 }
 
-/* Editorial type column */
+/* Editorial type column: balanced vertical framing so copy never crowds the header */
 .hero__inner {
   position: relative;
   z-index: 2;
   height: 100%;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  padding-block: calc(var(--nav-min-height) + clamp(1rem, 3svh, 2.5rem)) clamp(5.5rem, 12svh, 7.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-block: calc(var(--nav-min-height) + clamp(2.25rem, 5.5svh, 4.25rem)) clamp(2rem, 5svh, 3.75rem);
 }
 
 .hero__copy {
@@ -850,22 +856,52 @@ html:not(.js) .nav { position: absolute; }
   animation: scroll-drop 2.4s var(--ease-atelier) infinite;
 }
 
-/* Pinned stage (wide screens with motion allowed): the hero holds still while the obsidian
-   Overview rises over it as a shallow vault, echoing the arch through geometry alone */
+/* Portal Cover Mode (JS-enabled): Hero acts as a dedicated full-screen architectural entrance.
+   Vertical scrolling never turns the page past Hero; visitors slide the liquid-glass capsule
+   (or select a navigation link) to enter the full scrollable website via the Distortion Wave. */
+html[data-site-mode="cover"],
+html[data-site-mode="cover"] body {
+  overflow: hidden;
+  height: 100vh;
+  height: 100svh;
+  overscroll-behavior: none;
+}
+html[data-site-mode="cover"] .hero-stage {
+  height: 100%;
+}
+html[data-site-mode="cover"] .hero {
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+}
+html[data-site-mode="cover"] .overview,
+html[data-site-mode="cover"] main > section,
+html[data-site-mode="cover"] .footer {
+  display: none !important;
+}
+html[data-site-mode="cover"] .nav__progress {
+  opacity: 0;
+}
+html[data-site-mode="entered"] .hero {
+  display: none !important;
+}
+html[data-site-mode="entered"] .overview {
+  border-radius: 0 !important;
+  border-top: 0;
+  padding-top: calc(var(--nav-min-height) + clamp(3rem, 5.5vw, 4.5rem));
+}
+
+/* Legacy pinned stage (no-JS fallback only, when data-site-mode is absent) */
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (prefers-reduced-motion: no-preference) {
-  .hero-stage { --vault-r: clamp(2.5rem, 7svh, 4.75rem); }
-  .hero {
+  html:not([data-site-mode]) .hero-stage { --vault-r: clamp(2.5rem, 7svh, 4.75rem); }
+  html:not([data-site-mode]) .hero {
     position: sticky;
     top: 0;
   }
-  .overview {
+  html:not([data-site-mode]) .overview {
     border-radius: 50% 50% 0 0 / var(--vault-r) var(--vault-r) 0 0;
   }
-  /* Contact shadow rides just above the rising vault (and down into its curved
-     shoulders), so the stone deepens where the slab meets it instead of greying all over.
-     The vault edge sits at (1 - p) of the hero until the stage releases the pinned hero
-     (--hero-release, measured in JS); from then on both scroll away together. */
-  .hero__media::after {
+  html:not([data-site-mode]) .hero__media::after {
     inset: auto 0 calc(-1 * var(--vault-r)) 0;
     height: calc(30% + var(--vault-r));
     background: linear-gradient(180deg,
@@ -899,14 +935,17 @@ html:not(.js) .nav { position: absolute; }
     }
   }
   .hero__inner {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     height: auto;
-    display: block;
-    padding-block: calc(var(--nav-min-height) + clamp(1.25rem, 3.2svh, 2.5rem)) clamp(1rem, 3svh, 1.75rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding-block: calc(var(--nav-min-height) + clamp(1.25rem, 3.2svh, 2.5rem)) clamp(0.85rem, 2.4svh, 1.5rem);
   }
-  /* Slightly tighter vertical rhythm so the arch opening and the water reach the first screen */
-  .hero__kicker { margin-bottom: clamp(1rem, 2.6svh, 1.75rem); }
-  .hero__lead { margin-top: clamp(1.125rem, 2.8svh, 2rem); }
+  /* Slightly tighter vertical rhythm so copy, slider, and the harbour arch all frame cleanly in 100svh */
+  .hero__kicker { margin-bottom: clamp(0.85rem, 2.2svh, 1.5rem); }
+  .hero__lead { margin-top: clamp(1rem, 2.4svh, 1.75rem); }
   /* Latin display leading opens up when stacked so p/g descenders clear the next line
      (the :lang(zh) rule keeps CJK at 1.16) */
   .hero__title { line-height: 1.1; }
@@ -915,10 +954,23 @@ html:not(.js) .nav { position: absolute; }
     position: relative;
     inset: auto;
     order: 2;
-    flex: none;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 11rem;
     height: calc(var(--stack-w) * .5625);
-    margin-top: calc(var(--stack-w) * -.06);
+    margin-top: calc(var(--stack-w) * -.04);
+  }
+  html[data-site-mode="cover"] .hero__media {
+    --stack-w: min(148vw, 62svh);
+    height: auto;
+    min-height: 11.5rem;
+    margin-top: auto;
+  }
+  html[data-site-mode="cover"] .hero__plate {
+    --plate-w: var(--stack-w);
+    --plate-feather: 5.5%;
+    height: calc(var(--plate-w) * .5625);
+    top: 0;
   }
   @supports (width: 1cqw) and (height: 1svh) {
     .hero__media { --stack-w: min(184cqw, 88svh); }
@@ -2846,19 +2898,19 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
 }
 
 /* =========================================================================
-   18. Hero GlassSlideToConfirm Launch Control & Full-Screen Distortion Sweep
-       (Ported from bilalgursen/liquid-glass GlassSlideToConfirm + pullPage +
-        Distortion Wave Sweep, tuned for Theodic's Travertine + Cobalt palette)
+   18. Hero GlassSlideToConfirm Portal Control & Full-Screen Distortion Wave
+       (Faithful port of bilalgursen/liquid-glass GlassSlideToConfirm size="xl"
+        proportions + pullPage + sinking + Jakub Antalik Distortion Waves)
    ========================================================================= */
 .hero__slide-wrap {
-  margin-top: clamp(1.75rem, 3.8svh, 2.5rem);
-  width: min(100%, 21.5rem);
+  margin-top: clamp(1.85rem, 4.2svh, 3rem);
+  width: min(100%, 17.25rem);
   position: relative;
   z-index: 4;
-  transform: translate3d(0, calc(var(--hero-p) * -4svh), 0);
+  transform-origin: center center;
 }
 .lg-slide {
-  --slide-h: 3.75rem;
+  --slide-h: 4.875rem;
   --slide-pad: 4px;
   --slide-d: calc(var(--slide-h) - var(--slide-pad) * 2);
   position: relative;
@@ -2873,11 +2925,15 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   user-select: none;
   -webkit-user-select: none;
   outline: none;
-  font: 500 0.96875rem/1 var(--font-body);
-  letter-spacing: -0.01em;
+  font: 500 1.03125rem/1 var(--font-body);
+  letter-spacing: -0.012em;
 }
+.lg-slide:focus,
 .lg-slide:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-stone), 0 0 0 4px var(--color-accent);
+  outline: none;
+}
+.lg-slide[data-focus-ring="true"] {
+  box-shadow: 0 0 0 2px var(--color-stone), 0 0 0 4px rgba(27, 79, 156, 0.72);
 }
 .lg-slide[data-state="pending"],
 .lg-slide[data-state="success"] {
@@ -2903,15 +2959,18 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   inset-inline: 0;
   inset-block: -8px;
   border-radius: 999px;
-  background: rgba(23, 23, 23, 0.09);
-  box-shadow: inset 0 1px 2px rgba(23, 23, 23, 0.08), inset 0 0 0 1px rgba(23, 23, 23, 0.09);
+  background: rgba(23, 23, 23, 0.115);
+  box-shadow:
+    inset 0 1.5px 3px rgba(23, 23, 23, 0.11),
+    inset 0 0 0 1px rgba(23, 23, 23, 0.085),
+    0 1px 0 rgba(255, 255, 255, 0.58);
   clip-path: inset(8px 0 round 999px);
 }
 .lg-slide__done {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #2563EB;
+  background: #3291FF;
   opacity: 0;
 }
 .lg-slide__status {
@@ -2921,10 +2980,10 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   display: flex;
   height: 100%;
   align-items: center;
-  padding-right: 0.9rem;
-  font: 500 0.9375rem/1 var(--font-body);
-  letter-spacing: 0.01em;
-  color: rgba(23, 23, 23, 0.8);
+  padding-right: 1.05rem;
+  font: 500 1rem/1 var(--font-body);
+  letter-spacing: 0.005em;
+  color: rgba(23, 23, 23, 0.82);
   white-space: nowrap;
   opacity: 0;
 }
@@ -2932,12 +2991,12 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   position: absolute;
   inset-block: 0;
   left: var(--slide-h);
-  right: 0.75rem;
+  right: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding-inline: 0.5rem;
+  padding-inline: 0.35rem;
   pointer-events: none;
 }
 .lg-slide__label-inner {
@@ -2947,20 +3006,20 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
 }
 .lg-slide__dim {
   display: inline-block;
-  color: rgba(23, 23, 23, 0.62);
+  color: rgba(23, 23, 23, 0.52);
 }
 .lg-slide__band {
   position: absolute;
   inset: 0;
   transform: translateX(-75%);
-  color: var(--color-ink);
+  color: rgba(23, 23, 23, 0.96);
   overflow: visible;
 }
 .lg-slide__lit {
   position: absolute;
   inset: 0;
   transform: translateX(75%);
-  color: var(--color-ink);
+  color: rgba(23, 23, 23, 0.96);
   white-space: nowrap;
 }
 .lg-slide__thumb {
@@ -2981,9 +3040,12 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.12);
-  transition: opacity 120ms ease;
+  background: radial-gradient(circle at 38% 32%, #FFFFFF 0%, #FFFFFF 68%, #F7F5F2 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 6px 18px rgba(0, 0, 0, 0.13);
+  transition: opacity 110ms ease;
 }
 .lg-slide[data-glass-moving] .lg-slide__disc {
   opacity: 0;
@@ -2995,20 +3057,24 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: filter 200ms ease;
+}
+.lg-slide[data-glass-traveling] .lg-slide__mark {
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.92)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.7));
 }
 .lg-slide__mark svg {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.65rem;
+  height: 1.65rem;
 }
 .lg-slide__check {
   opacity: 0;
   color: #FFFFFF;
 }
 .lg-slide__check svg {
-  width: 1.55rem;
-  height: 1.55rem;
-  stroke-width: 2.75;
-  filter: drop-shadow(0 1px 2px rgba(0, 32, 96, 0.28));
+  width: 1.75rem;
+  height: 1.75rem;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 2px rgba(0, 42, 120, 0.25));
 }
 .lg-slide__mark {
   opacity: 1;
@@ -3022,6 +3088,9 @@ body:has(.nav[data-nav-theme="dark"]) .lg-toast__icon {
   pointer-events: none;
   z-index: 2147482990;
 }
+.lg-sweep-overlay--wave {
+  z-index: 2147483010;
+}
 html[data-hero-bending] .hero__slide-wrap {
   z-index: 2147483000;
 }
@@ -3029,14 +3098,27 @@ html[data-hero-bending] .hero__slide-wrap {
 /* Mobile / compact adjustments for Hero Slide-to-Explore */
 @media (max-width: 599.98px) {
   .hero__slide-wrap {
-    margin-top: 1.35rem;
-    width: 100%;
-    max-width: none;
+    margin-top: 1.25rem;
+    width: min(100%, 16.75rem);
   }
   .lg-slide {
-    --slide-h: 3.375rem;
-    font-size: 0.90625rem;
+    --slide-h: 4.125rem;
+    font-size: 0.96875rem;
   }
+  .lg-slide__mark svg {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+  .lg-slide__check svg {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+}
+@media (max-width: 599.98px) and (max-height: 700px) {
+  .hero__kicker { margin-bottom: 0.65rem; }
+  .hero__lead { margin-top: 0.75rem; font-size: 0.9375rem; line-height: 1.52; }
+  .hero__slide-wrap { margin-top: 0.95rem; }
+  .lg-slide { --slide-h: 3.75rem; }
 }
 
 /* =========================================================================

@@ -3254,6 +3254,15 @@
       });
     }
     window.addEventListener("resize", fit);
+    window.addEventListener("theodic:sitemode", function (ev) {
+      if (ev && ev.detail === "entered") {
+        fit();
+        setTimeout(fit, 160);
+        wakeStageBurst(2600);
+      } else {
+        stop();
+      }
+    });
     reducedMotionCallbacks.push(function () {
       if (prefersReducedMotion()) {
         stop();
@@ -3336,13 +3345,22 @@
 
     // Reads only scrollY plus cached geometry: zero layout work inside the scroll event
     function readScroll() {
+      var mode = document.documentElement.getAttribute("data-site-mode");
+      if (mode === "cover") {
+        setTheme("hero");
+        target.p = 0;
+        rect = null;
+        return;
+      }
+      if (mode === "entered") {
+        setTheme("dark");
+        target.p = 0;
+        rect = null;
+        return;
+      }
       var y = window.scrollY || window.pageYOffset || 0;
       var reduced = prefersReducedMotion();
       var rawP = clamp((y - stageTop) / heroH, 0, 1);
-      // The Overview sits directly after the hero, so its top edge is stageTop + heroH - y
-      // in both the pinned (sticky) and the stacked (normal flow) layouts. The frosted
-      // alabaster header stays with the stone through mid-scroll and turns obsidian only as
-      // that slab arrives under it (or once dusk has almost fully fallen, p >= 0.78).
       var overviewTop = stageTop + heroH - y;
       setTheme(overviewTop <= navH + 24 || (!reduced && rawP >= 0.78) ? "dark" : "hero");
       target.p = reduced ? 0 : rawP;
@@ -3415,6 +3433,11 @@
       if (cur.p !== target.p) wake();
     }
     window.addEventListener("resize", remeasure, { passive: true });
+    window.addEventListener("theodic:sitemode", function () {
+      measure();
+      readScroll();
+      snap();
+    });
     window.addEventListener("theodic:langchange", function () {
       requestAnimationFrame(remeasure);
     });
@@ -3513,6 +3536,7 @@
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("theodic:sitemode", onScroll);
     reducedMotionCallbacks.push(update);
     update();
   }
